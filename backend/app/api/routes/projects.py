@@ -120,7 +120,7 @@ def health():
         "ai_configured": bool(api_key),
         "provider": provider,
         "model": model_name,
-        "database_backend": "postgresql" if "postgres" in settings.database_url else "sqlite",
+        "database_backend": "postgresql" if settings.is_postgres else "sqlite",
     }
 
 

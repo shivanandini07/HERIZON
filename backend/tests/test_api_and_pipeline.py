@@ -1,3 +1,4 @@
+import os
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
@@ -5,7 +6,9 @@ from sqlalchemy.orm import sessionmaker
 
 from app.agents import requirement_pipeline
 from app.api.routes import projects as routes
+from app.database import session as db_session
 from app.database.session import Base, get_db
+from app import main as app_main
 from app.main import app
 from app.schemas.analysis import (
     AIAnalysisOutput,
@@ -17,11 +20,22 @@ from app.schemas.analysis import (
 
 
 @pytest.fixture()
-def client(tmp_path):
+def client(tmp_path, monkeypatch):
     """Run tests against an isolated temporary SQLite database so real records are never touched."""
-    db_file = tmp_path / "test_briefready.db"
-    test_engine = create_engine(f"sqlite:///{db_file}", connect_args={"check_same_thread": False})
+    # TEST_DATABASE_URL lets the same suite run against Postgres (e.g. a Supabase test project).
+    # Without it, an isolated temporary SQLite file is used. Real records are never touched.
+    url = os.environ.get("TEST_DATABASE_URL", "").strip()
+    if url.startswith("postgres://"):
+        url = "postgresql+psycopg://" + url[len("postgres://"):]
+    elif url.startswith("postgresql://"):
+        url = "postgresql+psycopg://" + url[len("postgresql://"):]
+    if url:
+        test_engine = create_engine(url, pool_pre_ping=True, connect_args={"prepare_threshold": None})
+    else:
+        db_file = tmp_path / "test_briefready.db"
+        test_engine = create_engine(f"sqlite:///{db_file}", connect_args={"check_same_thread": False})
     TestingSession = sessionmaker(bind=test_engine, autoflush=False, autocommit=False, expire_on_commit=False)
+    Base.metadata.drop_all(bind=test_engine)
     Base.metadata.create_all(bind=test_engine)
 
     def override_get_db():
@@ -32,6 +46,9 @@ def client(tmp_path):
             db.close()
 
     app.dependency_overrides[get_db] = override_get_db
+    # Never let the app initialise or read the developer's real database during tests.
+    monkeypatch.setattr(app_main, "init_db", lambda: None)
+    monkeypatch.setattr(db_session, "get_engine", lambda: test_engine)
     with TestClient(app) as c:
         yield c
     app.dependency_overrides.clear()
