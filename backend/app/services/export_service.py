@@ -2,7 +2,7 @@ import io
 import json
 from datetime import datetime, timezone
 from docx import Document
-from docx.shared import Inches, Pt, RGBColor
+from docx.shared import Pt, RGBColor
 from fpdf import FPDF, XPos, YPos
 
 

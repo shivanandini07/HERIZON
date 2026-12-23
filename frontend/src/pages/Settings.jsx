@@ -132,7 +132,7 @@ export default function Settings() {
             </p>
             <p className="text-xs leading-relaxed text-text-muted">
               All projects, requirements, clarifications, brief versions, uploaded images, and recorded voice notes are
-              persisted on the FastAPI backend.
+              managed by the server API. Connect a persistent database (PostgreSQL/SQLite) for long-term cloud storage.
             </p>
           </div>
         </section>

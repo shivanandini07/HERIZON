@@ -1,4 +1,4 @@
-const RAW_URL = import.meta.env.VITE_API_URL || (import.meta.env.DEV ? 'http://localhost:8000' : '')
+const RAW_URL = import.meta.env.VITE_API_URL || ''
 const BASE_URL = RAW_URL.trim().replace(/\/+$/, '').replace(/\/api$/, '')
 
 export async function api(path, method = 'GET', body) {

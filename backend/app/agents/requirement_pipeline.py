@@ -74,7 +74,7 @@ async def test_ai_connection() -> dict:
             "connected": False,
             "provider": provider_name,
             "model": model_name,
-            "message": "AI connection failed. Check your backend OpenAI API configuration.",
+            "message": "AI connection failed. Check your backend AI provider API key configuration.",
         }
     try:
         agent = Agent(_model())
@@ -91,7 +91,7 @@ async def test_ai_connection() -> dict:
             "connected": False,
             "provider": provider_name,
             "model": model_name,
-            "message": "AI connection failed. Check your backend OpenAI API configuration.",
+            "message": "AI connection failed. Check your backend AI provider API key configuration.",
         }
 
 

@@ -12,6 +12,7 @@ export default function History() {
   const [loading, setLoading] = useState(true)
   const [editingId, setEditingId] = useState(null)
   const [editingTitle, setEditingTitle] = useState('')
+  const [pendingDeleteId, setPendingDeleteId] = useState(null)
 
   function fetchProjects(q = search, s = sort) {
     setLoading(true)
@@ -40,8 +41,8 @@ export default function History() {
     fetchProjects(search, sort)
   }, [sort])
 
-  function handleDelete(id, title) {
-    if (!window.confirm(`Delete "${title}" and all its analyses and brief versions?`)) return
+  function handleDelete(id) {
+    setPendingDeleteId(null)
     api(`/projects/${id}`, 'DELETE')
       .then(() => setProjects((prev) => prev.filter((p) => p.id !== id)))
       .catch((e) => setError(e.message))
@@ -92,9 +93,16 @@ export default function History() {
       </div>
 
       {error && (
-        <p role="alert" className="mb-4 rounded-xl bg-gold/15 p-3 text-sm font-semibold text-text-main">
-          {error}
-        </p>
+        <div role="alert" className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-gold/15 p-3 text-sm font-semibold text-text-main">
+          <span>{error}</span>
+          <button
+            type="button"
+            onClick={() => fetchProjects(search, sort)}
+            className="rounded-full border border-gold/40 px-3 py-1 text-xs font-bold hover:bg-gold/15"
+          >
+            Retry
+          </button>
+        </div>
       )}
 
       {loading && !projects && (
@@ -181,14 +189,33 @@ export default function History() {
               >
                 <Pencil className="h-4 w-4" />
               </button>
-              <button
-                type="button"
-                onClick={() => handleDelete(p.id, p.title)}
-                aria-label={`Delete ${p.title}`}
-                className="rounded-full p-2 text-text-muted hover:text-text-main"
-              >
-                <Trash2 className="h-4 w-4" />
-              </button>
+              {pendingDeleteId === p.id ? (
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => handleDelete(p.id)}
+                    className="rounded-full bg-gold px-3 py-1 text-xs font-bold text-bg"
+                  >
+                    Confirm Delete
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPendingDeleteId(null)}
+                    className="rounded-full border border-emerald-primary/30 px-2.5 py-1 text-xs font-semibold text-text-muted"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setPendingDeleteId(p.id)}
+                  aria-label={`Delete ${p.title}`}
+                  className="rounded-full p-2 text-text-muted hover:text-text-main"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              )}
             </div>
           </div>
         ))}

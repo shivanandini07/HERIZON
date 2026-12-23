@@ -3,7 +3,6 @@ from pathlib import Path
 import uuid
 from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile
 from fastapi.responses import FileResponse, Response
-from sqlalchemy import func
 from sqlalchemy.orm import Session, selectinload
 
 from ...agents.requirement_pipeline import (
@@ -62,7 +61,7 @@ async def _run_ai(coro):
         coro.close()
         raise HTTPException(
             status_code=503,
-            detail="AI connection failed. Check your backend OpenAI API configuration.",
+            detail="AI connection failed. Check your backend AI provider API key configuration.",
         )
     try:
         return await coro
@@ -74,7 +73,7 @@ async def _run_ai(coro):
         if status_code == 401 or "invalid_api_key" in msg or "authentication" in msg:
             raise HTTPException(
                 status_code=401,
-                detail="AI connection failed. Check your backend OpenAI API configuration.",
+                detail="AI connection failed. Check your backend AI provider API key configuration.",
             )
         if status_code == 429 or "rate" in msg or "quota" in msg:
             raise HTTPException(status_code=429, detail="AI rate or quota limit reached. Try again shortly.")

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import MagneticButton from '../components/MagneticButton'
 import {
@@ -59,11 +59,14 @@ export default function Workspace() {
       .catch(() => {})
   }, [])
 
+  const previewsRef = useRef(new Set())
   useEffect(() => {
+    const active = previewsRef.current
     return () => {
-      images.forEach((img) => URL.revokeObjectURL(img.preview))
+      active.forEach((url) => URL.revokeObjectURL(url))
+      active.clear()
     }
-  }, [images])
+  }, [])
 
   const effectiveDomain = domain === 'Custom' ? customDomain.trim() || 'Custom' : domain
   const activeAudio =
@@ -89,7 +92,9 @@ export default function Workspace() {
         setError(`"${file.name}" exceeds the 10 MB limit.`)
         continue
       }
-      next.push({ file, preview: URL.createObjectURL(file), extractedText: '' })
+      const preview = URL.createObjectURL(file)
+      previewsRef.current.add(preview)
+      next.push({ file, preview, extractedText: '' })
     }
     if (next.length) setImages((prev) => [...prev, ...next])
   }
@@ -97,7 +102,10 @@ export default function Workspace() {
   function removeImage(index) {
     setImages((prev) => {
       const target = prev[index]
-      if (target) URL.revokeObjectURL(target.preview)
+      if (target) {
+        URL.revokeObjectURL(target.preview)
+        previewsRef.current.delete(target.preview)
+      }
       return prev.filter((_, i) => i !== index)
     })
   }
@@ -249,7 +257,7 @@ export default function Workspace() {
           <div>
             <p className="font-bold">AI connection not configured on the backend</p>
             <p className="text-text-muted">
-              Add your API key to <code>backend/.env</code> and restart FastAPI to run live AI analyses.
+              Set <code>GEMINI_API_KEY</code> or <code>OPENAI_API_KEY</code> in the server environment to run live AI analyses.
             </p>
           </div>
         </div>
@@ -311,9 +319,7 @@ export default function Workspace() {
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                onClick={() =>
-                  (!text || window.confirm('Replace current text with sample request?')) && setText(SAMPLE_REQUEST)
-                }
+                onClick={() => setText(SAMPLE_REQUEST)}
                 className="rounded-full border border-emerald-primary/40 px-3.5 py-1.5 text-xs font-semibold text-emerald-accent hover:bg-emerald-primary/10"
               >
                 Load sample request

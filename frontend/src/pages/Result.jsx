@@ -57,6 +57,7 @@ export default function Result() {
   const [busy, setBusy] = useState('')
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
+  const [pendingDeleteReqId, setPendingDeleteReqId] = useState(null)
 
   function hydrate(data) {
     setProject(data)
@@ -455,20 +456,39 @@ export default function Result() {
                       >
                         {r.resolution_status === 'resolved' ? 'Reopen' : 'Mark resolved'}
                       </button>
-                      <button
-                        type="button"
-                        aria-label={`Delete ${r.req_code}`}
-                        onClick={() =>
-                          window.confirm(`Remove ${r.req_code}?`) &&
-                          runAction('Removing requirement...', async () => {
-                            const updated = await api(`/projects/${project.id}/requirements/${r.id}`, 'DELETE')
-                            hydrate(updated)
-                          })
-                        }
-                        className="text-text-muted hover:text-text-main"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
+                      {pendingDeleteReqId === r.id ? (
+                        <span className="inline-flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setPendingDeleteReqId(null)
+                              runAction('Removing requirement...', async () => {
+                                const updated = await api(`/projects/${project.id}/requirements/${r.id}`, 'DELETE')
+                                hydrate(updated)
+                              })
+                            }}
+                            className="font-bold text-gold underline"
+                          >
+                            Confirm
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setPendingDeleteReqId(null)}
+                            className="text-text-muted hover:text-text-main"
+                          >
+                            Cancel
+                          </button>
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          aria-label={`Delete ${r.req_code}`}
+                          onClick={() => setPendingDeleteReqId(r.id)}
+                          className="text-text-muted hover:text-text-main"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      )}
                     </div>
                   </div>
                 </motion.article>
