@@ -24,6 +24,7 @@ class Project(Base):
     title: Mapped[str] = mapped_column(String(200), default="Untitled Project")
     domain: Mapped[str] = mapped_column(String(100), default="Web Development")
     status: Mapped[str] = mapped_column(String(32), default="draft")
+    owner_hash: Mapped[str | None] = mapped_column(String(64), index=True, nullable=True)
     created_at: Mapped[str] = mapped_column(String(40), default=_now)
     updated_at: Mapped[str] = mapped_column(String(40), default=_now, onupdate=_now)
 

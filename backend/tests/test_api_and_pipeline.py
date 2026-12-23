@@ -1,3 +1,4 @@
+import os
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
@@ -5,7 +6,9 @@ from sqlalchemy.orm import sessionmaker
 
 from app.agents import requirement_pipeline
 from app.api.routes import projects as routes
+from app.database import session as db_session
 from app.database.session import Base, get_db
+from app import main as app_main
 from app.main import app
 from app.schemas.analysis import (
     AIAnalysisOutput,
@@ -14,28 +17,6 @@ from app.schemas.analysis import (
     AIRequirement,
     AIStructuredBrief,
 )
-
-
-@pytest.fixture()
-def client(tmp_path):
-    """Run tests against an isolated temporary SQLite database so real records are never touched."""
-    db_file = tmp_path / "test_briefready.db"
-    test_engine = create_engine(f"sqlite:///{db_file}", connect_args={"check_same_thread": False})
-    TestingSession = sessionmaker(bind=test_engine, autoflush=False, autocommit=False, expire_on_commit=False)
-    Base.metadata.create_all(bind=test_engine)
-
-    def override_get_db():
-        db = TestingSession()
-        try:
-            yield db
-        finally:
-            db.close()
-
-    app.dependency_overrides[get_db] = override_get_db
-    with TestClient(app) as c:
-        yield c
-    app.dependency_overrides.clear()
-    test_engine.dispose()
 
 
 def _mock_output(refined: bool = False) -> AIAnalysisOutput:
