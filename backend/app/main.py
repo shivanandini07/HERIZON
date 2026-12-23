@@ -1,7 +1,8 @@
 import logging
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 
 from .api.routes.projects import router as projects_router
@@ -27,6 +28,17 @@ app = FastAPI(
     version="2.0.0",
     lifespan=lifespan,
 )
+
+# Catch unexpected errors here, inside the CORS layer, so the response still carries CORS headers.
+# Without this, a server error reaches the browser as a CORS failure and the real cause is hidden.
+@app.middleware("http")
+async def unhandled_error_guard(request: Request, call_next):
+    try:
+        return await call_next(request)
+    except Exception:
+        logger.exception("Unhandled error on %s %s", request.method, request.url.path)
+        return JSONResponse(status_code=500, content={"detail": "Internal server error. The incident has been logged."})
+
 
 # Exact origins only. Preview deployments are allowed explicitly via FRONTEND_ORIGIN, not by wildcard.
 app.add_middleware(

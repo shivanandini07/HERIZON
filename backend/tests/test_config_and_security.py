@@ -74,3 +74,18 @@ def test_verify_evidence_downgrades_ungrounded_claims():
     assert res.requirements[0].classification == "Confirmed"
     assert res.requirements[1].classification == "Unclear"
     assert res.requirements[2].evidence is None
+
+
+def test_unhandled_error_is_json_and_keeps_cors_headers(monkeypatch):
+    from app.api.routes import projects as routes
+
+    async def boom():
+        raise RuntimeError("simulated failure")
+
+    monkeypatch.setattr(app_main, "init_db", lambda: None)
+    monkeypatch.setattr(routes, "test_ai_connection", boom)
+    with TestClient(app, raise_server_exceptions=False) as client:
+        res = client.get("/api/health/ai", headers={"Origin": "http://localhost:5173"})
+        assert res.status_code == 500
+        assert res.json()["detail"].startswith("Internal server error")
+        assert res.headers.get("access-control-allow-origin") == "http://localhost:5173"
