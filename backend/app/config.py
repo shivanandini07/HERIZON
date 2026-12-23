@@ -27,7 +27,14 @@ class Settings(BaseSettings):
 
     @property
     def frontend_origins(self) -> list[str]:
-        return [o.strip().rstrip("/") for o in self.frontend_origin.split(",") if o.strip()]
+        origins = [o.strip().rstrip("/") for o in self.frontend_origin.split(",") if o.strip()]
+        for env_key in ("VERCEL_URL", "VERCEL_PROJECT_PRODUCTION_URL"):
+            host = os.environ.get(env_key, "").strip().rstrip("/")
+            if host:
+                url = host if host.startswith("http") else f"https://{host}"
+                if url not in origins:
+                    origins.append(url)
+        return origins
 
     @property
     def is_production(self) -> bool:
