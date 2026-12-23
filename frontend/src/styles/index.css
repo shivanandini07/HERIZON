@@ -11,6 +11,9 @@
   --color-text-main: var(--br-text);
   --color-text-muted: var(--br-text-muted);
   --color-gold: #B08A4F;
+  --color-ivory: #F2EBDD;
+  --color-ink: #102F27;
+  --color-sage: #78947F;
 
   --font-display: "Quicksand", system-ui, sans-serif;
   --font-sans: "Nunito Sans", system-ui, sans-serif;

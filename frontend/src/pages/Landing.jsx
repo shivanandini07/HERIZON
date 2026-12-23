@@ -13,7 +13,7 @@ import {
   SearchCheck,
   Sparkles,
 } from 'lucide-react'
-import Demo from '../components/Demo'
+import LiveAnalysis from '../components/LiveAnalysis'
 import OpeningCinematic from '../components/OpeningCinematic'
 import ScrollStory from '../components/ScrollStory'
 import SignatureSequence from '../components/SignatureSequence'
@@ -198,7 +198,7 @@ export default function Landing() {
               See How Kyra Reads Between the Lines
             </h2>
           </div>
-          <Demo />
+          <LiveAnalysis />
         </section>
 
         {/* Chapter 3 & 4: Brief Analysis & Results — Pinned Scroll Storytelling */}
