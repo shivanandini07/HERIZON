@@ -19,7 +19,7 @@ import {
   Trash2,
 } from 'lucide-react'
 import Mascot from '../components/Mascot'
-import { api, exportUrl } from '../services/api'
+import { api, downloadExport } from '../services/api'
 
 const TABS = [
   { id: 'overview', label: 'Overview & Source' },
@@ -783,14 +783,23 @@ export default function Result() {
               </button>
 
               {['pdf', 'docx', 'md', 'json'].map((fmt) => (
-                <a
+                <button
                   key={fmt}
-                  href={exportUrl(project.id, fmt)}
+                  type="button"
+                  onClick={async () => {
+                    setError('')
+                    try {
+                      await downloadExport(project.id, fmt)
+                      setNotice(`Exported ${fmt.toUpperCase()}.`)
+                    } catch (e) {
+                      setError(e.message)
+                    }
+                  }}
                   className="inline-flex items-center gap-1 rounded-full border border-emerald-primary/30 bg-surface px-3.5 py-2 text-xs font-bold uppercase text-text-main hover:border-emerald-accent"
                 >
                   <Download className="h-3.5 w-3.5 text-emerald-accent" />
                   {fmt}
-                </a>
+                </button>
               ))}
             </div>
           </div>

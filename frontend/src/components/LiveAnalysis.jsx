@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { api } from '../services/api'
 import Mascot from './Mascot'
+import { highlightSource } from '../lib/highlight'
+import { counterElements } from '../lib/counters'
 
 // Real analysis: submits text to POST /api/analyze and animates the response that comes back.
 // Nothing here is pre-written; every card, quote and question is taken from the API payload.
@@ -19,20 +21,6 @@ const TONE = {
   emerald: { ring: 'border-emerald-accent/35', label: 'text-emerald-accent', bar: 'bg-emerald-accent' },
   gold: { ring: 'border-gold/40', label: 'text-gold', bar: 'bg-gold' },
   sage: { ring: 'border-sage/40', label: 'text-sage', bar: 'bg-sage' },
-}
-
-function escapeRegExp(s) {
-  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-}
-
-// Split the submitted text around every evidence quote so the source can show what grounds each item.
-function highlightSource(source, quotes) {
-  if (!quotes.length) return [{ text: source, quote: null }]
-  const pattern = new RegExp(`(${quotes.map(escapeRegExp).join('|')})`, 'i')
-  return source.split(pattern).filter(Boolean).map((part) => {
-    const match = quotes.find((q) => q.toLowerCase() === part.toLowerCase())
-    return { text: part, quote: match ?? null }
-  })
 }
 
 export default function LiveAnalysis() {
@@ -77,7 +65,7 @@ export default function LiveAnalysis() {
       if (reduced) return
       const tl = gsap.timeline({ defaults: { ease: 'expo.out' } })
       // Animate the counters from zero to the real counts returned by the API.
-      document.querySelectorAll('[data-count]').forEach((el) => {
+      counterElements(rootRef.current).forEach((el) => {
         const target = Number(el.dataset.target || 0)
         const obj = { n: 0 }
         gsap.to(obj, { n: target, duration: 0.9, delay: 0.2, ease: 'power2.out', onUpdate: () => { el.textContent = Math.round(obj.n) } })

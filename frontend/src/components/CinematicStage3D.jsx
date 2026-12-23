@@ -11,15 +11,30 @@ varying vec3 vNormal;
 varying vec3 vViewDir;
 varying float vFold;
 
+// Constants mirror src/lib/foldMath.js, which is unit-tested against the displaced surface.
+const float RADIUS = 1.6;
+const float AMP = 0.3;
+
 void main() {
   vec3 n = normalize(position);
-  float fold = sin(n.x * 2.1 + uTime * 0.35) * 0.5
-             + sin(n.y * 1.7 - uTime * 0.28) * 0.5
-             + cos(n.z * 2.6 + uTime * 0.22) * 0.35;
-  vec3 p = position + n * fold * 0.3;
+  float ax = n.x * 2.1 + uTime * 0.35;
+  float ay = n.y * 1.7 - uTime * 0.28;
+  float az = n.z * 2.6 + uTime * 0.22;
+  float fold = sin(ax) * 0.5 + sin(ay) * 0.5 + cos(az) * 0.35;
+
+  // Gradient of the fold over the sphere, projected onto the tangent plane.
+  vec3 g = vec3(1.05 * cos(ax), 0.85 * cos(ay), -0.91 * sin(az));
+  vec3 gt = g - dot(g, n) * n;
+
+  // Normal of the displaced surface p = n * h, with h = RADIUS + AMP * fold: N ~ h*n - AMP*gt.
+  // Lighting and rim use this normal, so shading follows the folds instead of the undisplaced sphere.
+  float h = RADIUS + AMP * fold;
+  vec3 objNormal = normalize(h * n - AMP * gt);
+
+  vec3 p = n * h;
   vFold = fold;
   vec4 mvPos = modelViewMatrix * vec4(p, 1.0);
-  vNormal = normalize(normalMatrix * normal);
+  vNormal = normalize(normalMatrix * objNormal);
   vViewDir = normalize(-mvPos.xyz);
   gl_Position = projectionMatrix * mvPos;
 }
