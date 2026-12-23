@@ -21,7 +21,7 @@ class Settings(BaseSettings):
     # Required in production (Supabase Postgres). SQLite is a development-only fallback.
     database_url: str = ""
     # Comma-separated list of exact browser origins allowed to call the API.
-    frontend_origin: str = "http://localhost:5173"
+    frontend_origin: str = "http://localhost:5173,http://localhost:3000"
     upload_dir: str = "/tmp/uploads" if IS_VERCEL else "uploads"
     max_upload_bytes: int = 10 * 1024 * 1024
 
