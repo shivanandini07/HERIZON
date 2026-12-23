@@ -2,19 +2,25 @@ const RAW_URL = import.meta.env.VITE_API_URL || (import.meta.env.DEV ? 'http://l
 const BASE_URL = RAW_URL.trim().replace(/\/+$/, '').replace(/\/api$/, '')
 
 export async function api(path, method = 'GET', body) {
-  if (!BASE_URL) {
-    throw new Error('VITE_API_URL is not configured for this production build.')
-  }
   const isForm = body instanceof FormData
+  const controller = new AbortController()
+  const timeoutId = setTimeout(() => controller.abort(), 60000)
+
   let res
   try {
     res = await fetch(`${BASE_URL}/api${path}`, {
       method,
       body: isForm ? body : body !== undefined ? JSON.stringify(body) : undefined,
       headers: body !== undefined && !isForm ? { 'Content-Type': 'application/json' } : undefined,
+      signal: controller.signal,
     })
-  } catch {
-    throw new Error(`Backend not reachable at ${BASE_URL}.`)
+  } catch (err) {
+    if (err?.name === 'AbortError') {
+      throw new Error('Request timed out. Please try again.')
+    }
+    throw new Error(`Backend not reachable${BASE_URL ? ` at ${BASE_URL}` : ''}.`)
+  } finally {
+    clearTimeout(timeoutId)
   }
 
   const data = await res.json().catch(() => ({}))

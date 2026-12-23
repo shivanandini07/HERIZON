@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, Outlet, useLocation } from 'react-router-dom'
-import { AnimatePresence, motion } from 'motion/react'
+import { motion } from 'motion/react'
 import { FolderKanban, Menu, Moon, Pause, Play, Settings as SettingsIcon, Sparkles, Sun, X } from 'lucide-react'
 import EmeraldCursor from '../components/EmeraldCursor'
 import KyraCompanion from '../components/KyraCompanion'
@@ -142,17 +142,14 @@ export default function Site() {
       </header>
 
       <div className="flex-1">
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={pathname}
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-          >
-            <Outlet />
-          </motion.div>
-        </AnimatePresence>
+        <motion.div
+          key={pathname}
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+        >
+          <Outlet />
+        </motion.div>
       </div>
 
       <footer className="border-t border-gold/20 bg-bg-secondary px-5 py-10 text-text-muted">

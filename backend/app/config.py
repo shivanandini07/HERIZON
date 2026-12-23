@@ -1,3 +1,4 @@
+import os
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -13,10 +14,12 @@ class Settings(BaseSettings):
     gemini_model: str = "gemini-3.5-flash-lite"
     gemini_base_url: str = "https://generativelanguage.googleapis.com/v1beta/openai/"
 
-    database_url: str = "sqlite:///./briefready.db"
+    database_url: str = (
+        "sqlite:////tmp/briefready.db" if os.environ.get("VERCEL") else "sqlite:///./briefready.db"
+    )
     frontend_origin: str = "http://localhost:5173"
     braintrust_api_key: str = ""
-    upload_dir: str = "uploads"
+    upload_dir: str = "/tmp/uploads" if os.environ.get("VERCEL") else "uploads"
     max_upload_bytes: int = 10 * 1024 * 1024
 
     def resolve_ai_provider(self) -> tuple[str, str, str, str | None]:
@@ -30,7 +33,7 @@ class Settings(BaseSettings):
 
         if explicit == "gemini" or (explicit == "auto" and (gem_key or _looks_like_gemini(oai_key))):
             key = gem_key or oai_key
-            model = self.gemini_model.strip() or "gemini-flash-latest"
+            model = self.gemini_model.strip() or "gemini-3.5-flash-lite"
             if self.openai_model and not self.openai_model.startswith("gpt-") and not gem_key:
                 model = self.openai_model.strip()
             return "gemini", key, model, self.gemini_base_url

@@ -1,105 +1,151 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
-import { motion } from 'motion/react'
-import { ArrowDown, ArrowRight, Sparkles } from 'lucide-react'
+import { motion, AnimatePresence } from 'motion/react'
+import { ArrowDown, ArrowRight } from 'lucide-react'
 import Mascot from './Mascot'
 import MagneticButton from './MagneticButton'
 import { useTheme } from '../context/ThemeContext'
 
 gsap.registerPlugin(ScrollTrigger)
 
-const AmbientField3D = lazy(() => import('./AmbientField3D'))
+const BRAND_LETTERS = ['B', 'R', 'I', 'E', 'F', 'R', 'E', 'A', 'D', 'Y']
 
 const KYRA_STATES = [
   { state: 'happy', bubble: 'Hi, I’m Kyra. Welcome to BriefReady — let’s bring clarity to your next project.' },
   { state: 'curious', bubble: 'Share a messy client chat and watch vagueness unfold into clarity.' },
   { state: 'analysing', bubble: 'Every Confirmed requirement is grounded in an exact quote.' },
-  { state: 'guiding', bubble: 'Move your cursor or click Enter BriefReady when you’re ready!' },
+  { state: 'guiding', bubble: 'Scroll down to explore the journey, or click Enter BriefReady.' },
 ]
-
-const HEADLINE_WORDS = ['Every', 'great', 'project', 'starts', 'with', 'clarity.']
 
 export default function OpeningCinematic() {
   const sectionRef = useRef(null)
+  const introOverlayRef = useRef(null)
   const portalRef = useRef(null)
+  const kyraWrapRef = useRef(null)
   const paperLeftRef = useRef(null)
   const paperRightRef = useRef(null)
-  const kyraWrapRef = useRef(null)
   const navigate = useNavigate()
   const { animationsPaused } = useTheme()
 
   const [kyraIdx, setKyraIdx] = useState(0)
   const [enteringApp, setEnteringApp] = useState(false)
+  const [introActive, setIntroActive] = useState(() => {
+    try {
+      return !sessionStorage.getItem('briefready-intro-seen')
+    } catch {
+      return true
+    }
+  })
 
   useEffect(() => {
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-    if (animationsPaused || reduced) return
+    if (animationsPaused || reduced) {
+      setIntroActive(false)
+      return
+    }
 
     const ctx = gsap.context(() => {
-      const tl = gsap.timeline({ defaults: { ease: 'power3.out' } })
+      const tl = gsap.timeline({
+        defaults: { ease: 'expo.out' },
+        onComplete: () => {
+          setIntroActive(false)
+          try {
+            sessionStorage.setItem('briefready-intro-seen', '1')
+          } catch {
+            // ignore
+          }
+          ScrollTrigger.refresh()
+        },
+      })
 
-      // Beat 1 (0.0s): Flowing luminous GLSL surface unfolds + Kyra appears FIRST
-      tl.fromTo('.portal-surface', { opacity: 0 }, { opacity: 1, duration: 1.8, ease: 'sine.inOut' })
+      if (introOverlayRef.current && introActive) {
+        // Full-screen Casa di Solare-inspired Intro Curtain
+        tl.fromTo(
+          '.intro-kyra',
+          { opacity: 0, scale: 0.7, y: 36, filter: 'blur(12px)' },
+          { opacity: 1, scale: 1, y: 0, filter: 'blur(0px)', duration: 1.35 }
+        )
+          .fromTo(
+            '.intro-letter',
+            { yPercent: 120, opacity: 0, filter: 'blur(8px)', letterSpacing: '0.5em' },
+            { yPercent: 0, opacity: 1, filter: 'blur(0px)', letterSpacing: '0.28em', duration: 0.95, stagger: 0.055 },
+            0.55
+          )
+          .fromTo(
+            '.intro-tagline',
+            { opacity: 0, y: 12 },
+            { opacity: 1, y: 0, duration: 0.8 },
+            1.25
+          )
+          .to(
+            introOverlayRef.current,
+            {
+              clipPath: 'circle(0% at 50% 50%)',
+              opacity: 0,
+              duration: 1.05,
+              ease: 'expo.inOut',
+            },
+            2.35
+          )
+      }
+
+      // Main Hero Stage Choreography
+      const heroStart = introOverlayRef.current && introActive ? 2.85 : 0.1
+      tl.fromTo(
+        portalRef.current,
+        { clipPath: 'circle(16% at 50% 44%)', scale: 0.93, opacity: 0.5 },
+        { clipPath: 'circle(95% at 50% 50%)', scale: 1, opacity: 1, duration: 1.5 },
+        heroStart
+      )
         .fromTo(
           kyraWrapRef.current,
-          { opacity: 0, y: 36, scale: 0.82 },
-          { opacity: 1, y: 0, scale: 1, duration: 1.8, ease: 'expo.out' },
-          0.2
-        )
-
-        // Beat 2 (1.3s): Organic Clarity Portal & unfolding paper layers expand around Kyra
-        .fromTo(
-          portalRef.current,
-          { clipPath: 'circle(14% at 50% 42%)', scale: 0.94, opacity: 0.7 },
-          { clipPath: 'circle(85% at 50% 50%)', scale: 1, opacity: 1, duration: 2.0, ease: 'expo.out' },
-          1.1
+          { opacity: 0, y: 30, scale: 0.88 },
+          { opacity: 1, y: 0, scale: 1, duration: 1.2 },
+          heroStart + 0.15
         )
         .fromTo(
-          '.opening-eyebrow',
-          { opacity: 0, y: -12 },
-          { opacity: 1, y: 0, duration: 0.9 },
-          1.35
+          '.brand-letter',
+          { yPercent: 115, rotateX: -55, opacity: 0 },
+          { yPercent: 0, rotateX: 0, opacity: 1, duration: 0.9, stagger: 0.045 },
+          heroStart + 0.2
         )
         .fromTo(
           paperLeftRef.current,
-          { opacity: 0, x: 44, rotate: 6, scale: 0.9 },
-          { opacity: 1, x: 0, rotate: -2, scale: 1, duration: 1.4, ease: 'expo.out' },
-          1.5
+          { opacity: 0, x: 48, rotate: 6 },
+          { opacity: 1, x: 0, rotate: -2, duration: 1.1 },
+          heroStart + 0.35
         )
         .fromTo(
           paperRightRef.current,
-          { opacity: 0, x: -44, rotate: -6, scale: 0.9 },
-          { opacity: 1, x: 0, rotate: 2, scale: 1, duration: 1.4, ease: 'expo.out' },
-          1.65
+          { opacity: 0, x: -48, rotate: -6 },
+          { opacity: 1, x: 0, rotate: 2, duration: 1.1 },
+          heroStart + 0.45
         )
-
-        // Beat 3 (2.1s): Masked word-by-word headline + staggered subcopy + magnetic CTAs
         .fromTo(
-          '.headline-word',
-          { yPercent: 115, opacity: 0 },
-          { yPercent: 0, opacity: 1, duration: 1.15, stagger: 0.13, ease: 'expo.out' },
-          2.0
+          '.opening-headline',
+          { opacity: 0, y: 24, filter: 'blur(6px)' },
+          { opacity: 1, y: 0, filter: 'blur(0px)', duration: 1.0 },
+          heroStart + 0.55
         )
         .fromTo(
           '.opening-subcopy',
-          { opacity: 0, y: 18 },
-          { opacity: 1, y: 0, duration: 1.35, ease: 'power3.out' },
-          2.75
+          { opacity: 0, y: 16 },
+          { opacity: 1, y: 0, duration: 0.9 },
+          heroStart + 0.75
         )
         .fromTo(
           '.opening-actions',
           { opacity: 0, y: 16 },
-          { opacity: 1, y: 0, duration: 1.0, ease: 'power3.out' },
-          3.2
+          { opacity: 1, y: 0, duration: 0.8 },
+          heroStart + 0.9
         )
 
-      // Beat 4: Scroll-controlled depth transition into #scroll-story
+      // Scroll-controlled depth & parallax
       gsap.to(portalRef.current, {
-        scale: 0.94,
-        y: -46,
-        borderRadius: '48px',
+        scale: 0.92,
+        y: -52,
         ease: 'none',
         scrollTrigger: {
           trigger: sectionRef.current,
@@ -110,8 +156,8 @@ export default function OpeningCinematic() {
       })
 
       gsap.to(paperLeftRef.current, {
-        x: -54,
-        rotate: -6,
+        x: -64,
+        rotate: -7,
         ease: 'none',
         scrollTrigger: {
           trigger: sectionRef.current,
@@ -122,8 +168,8 @@ export default function OpeningCinematic() {
       })
 
       gsap.to(paperRightRef.current, {
-        x: 54,
-        rotate: 6,
+        x: 64,
+        rotate: 7,
         ease: 'none',
         scrollTrigger: {
           trigger: sectionRef.current,
@@ -136,6 +182,15 @@ export default function OpeningCinematic() {
 
     return () => ctx.revert()
   }, [animationsPaused])
+
+  function handleSkipIntro() {
+    setIntroActive(false)
+    try {
+      sessionStorage.setItem('briefready-intro-seen', '1')
+    } catch {
+      // ignore
+    }
+  }
 
   function handleEnterApp() {
     if (animationsPaused) {
@@ -151,14 +206,44 @@ export default function OpeningCinematic() {
   return (
     <section
       ref={sectionRef}
-      className="relative flex min-h-[94vh] flex-col items-center justify-center overflow-hidden px-5 pb-16 pt-10"
+      className="relative flex min-h-screen flex-col items-center justify-center overflow-x-clip px-5 pb-14 pt-8"
     >
-      {/* Flowing Organic Luminous Surface */}
-      <div className="portal-surface pointer-events-none absolute inset-0">
-        <Suspense fallback={null}>
-          <AmbientField3D />
-        </Suspense>
-      </div>
+      {/* Full-Screen Cinematic Opening Curtain */}
+      <AnimatePresence>
+        {introActive && (
+          <div
+            ref={introOverlayRef}
+            style={{ clipPath: 'circle(100% at 50% 50%)' }}
+            className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#102F27] px-6 text-center text-[#F2EBDD]"
+          >
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute h-[420px] w-[420px] rounded-full opacity-30 blur-3xl"
+              style={{ background: 'radial-gradient(circle, #B08A4F 0%, #185844 55%, transparent 75%)' }}
+            />
+            <div className="intro-kyra relative z-10">
+              <Mascot size={146} state="happy" trackCursor />
+            </div>
+            <div className="relative z-10 mt-6 flex flex-wrap justify-center gap-1.5 font-display text-2xl font-bold tracking-[0.28em] text-[#B08A4F] sm:text-4xl">
+              {BRAND_LETTERS.map((ch, idx) => (
+                <span key={idx} className="inline-block overflow-hidden">
+                  <span className="intro-letter inline-block">{ch}</span>
+                </span>
+              ))}
+            </div>
+            <p className="intro-tagline relative z-10 mt-4 text-sm tracking-widest text-[#F2EBDD]/80 uppercase">
+              Clarity Before Development
+            </p>
+            <button
+              type="button"
+              onClick={handleSkipIntro}
+              className="relative z-10 mt-8 rounded-full border border-[#B08A4F]/40 px-4 py-1.5 text-xs font-semibold text-[#F2EBDD]/75 hover:border-[#B08A4F] hover:text-[#F2EBDD]"
+            >
+              Skip Intro
+            </button>
+          </div>
+        )}
+      </AnimatePresence>
 
       {/* Liquid Portal Exit Transition */}
       {enteringApp && (
@@ -170,18 +255,23 @@ export default function OpeningCinematic() {
         />
       )}
 
-      {/* Organic Expanding Clarity Portal */}
       <div
         ref={portalRef}
-        className="glass-panel relative z-10 mx-auto flex w-full max-w-5xl flex-col items-center rounded-[44px] border-gold/30 px-6 py-12 text-center shadow-2xl md:px-14 md:py-14"
+        className="glass-panel relative z-10 mx-auto flex w-full max-w-5xl flex-col items-center rounded-[44px] border-gold/35 px-6 py-10 text-center shadow-2xl md:px-14 md:py-12"
       >
-        <span className="opening-eyebrow inline-flex items-center gap-2 rounded-full border border-gold/40 bg-bg/50 px-4 py-1.5 text-xs font-bold uppercase tracking-[0.2em] text-gold">
-          <Sparkles className="h-3.5 w-3.5" />
-          Clarity Portal • BriefReady
-        </span>
+        <div
+          className="flex flex-wrap items-center justify-center gap-1.5 font-display text-xs font-bold tracking-[0.28em] text-gold sm:text-sm"
+          style={{ perspective: 600 }}
+          aria-label="BRIEFREADY"
+        >
+          {BRAND_LETTERS.map((ch, idx) => (
+            <span key={idx} className="inline-block overflow-hidden">
+              <span className="brand-letter inline-block">{ch}</span>
+            </span>
+          ))}
+        </div>
 
-        {/* Kyra First + Unfolding Paper Layers */}
-        <div className="relative mt-7 flex w-full items-center justify-center gap-6">
+        <div className="relative mt-6 flex w-full items-center justify-center gap-6">
           <div
             ref={paperLeftRef}
             className="glass-panel hidden max-w-[205px] rounded-2xl border-gold/30 p-4 text-left md:block"
@@ -220,15 +310,8 @@ export default function OpeningCinematic() {
           </div>
         </div>
 
-        {/* Masked Word-by-Word Headline */}
-        <h1 className="mt-7 max-w-4xl font-display text-4xl font-bold leading-[1.06] tracking-tight text-text-main sm:text-5xl lg:text-[4rem]">
-          {HEADLINE_WORDS.map((word, idx) => (
-            <span key={idx} className="mr-[0.26em] inline-block overflow-hidden align-bottom">
-              <span className={`headline-word inline-block ${word.includes('clarity') ? 'text-gold' : ''}`}>
-                {word}
-              </span>
-            </span>
-          ))}
+        <h1 className="opening-headline mt-6 max-w-4xl font-display text-4xl font-bold leading-[1.06] tracking-tight text-text-main sm:text-5xl lg:text-[3.85rem]">
+          Every great project starts with <span className="text-gold">clarity.</span>
         </h1>
 
         <p className="opening-subcopy mt-4 max-w-2xl text-base leading-relaxed text-text-muted sm:text-lg">
@@ -245,10 +328,10 @@ export default function OpeningCinematic() {
           </MagneticButton>
 
           <MagneticButton
-            href="#scroll-story"
+            href="#explore"
             className="inline-flex items-center gap-2 rounded-full border border-gold/40 bg-surface/80 px-6 py-3 text-sm font-semibold text-text-main transition-all hover:border-gold"
           >
-            Explore the Experience
+            Begin the Journey
             <ArrowDown className="h-4 w-4 text-gold" />
           </MagneticButton>
         </div>
