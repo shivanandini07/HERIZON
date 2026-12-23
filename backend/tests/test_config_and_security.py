@@ -20,7 +20,7 @@ def test_local_default_is_sqlite_file(monkeypatch):
 
 def test_vercel_without_database_url_refuses_filesystem_fallback(monkeypatch):
     monkeypatch.setattr(config_module, "IS_VERCEL", True)
-    with pytest.raises(RuntimeError, match="DATABASE_URL is not set"):
+    with pytest.raises(RuntimeError, match="DATABASE_URL is required"):
         _ = Settings(database_url="").resolved_database_url
 
 
@@ -89,3 +89,34 @@ def test_unhandled_error_is_json_and_keeps_cors_headers(monkeypatch):
         assert res.status_code == 500
         assert res.json()["detail"].startswith("Internal server error")
         assert res.headers.get("access-control-allow-origin") == "http://localhost:5173"
+
+
+def test_non_vercel_production_requires_database_url(monkeypatch):
+    # Previously a non-Vercel production start silently used ./briefready.db.
+    monkeypatch.setattr(config_module, "IS_VERCEL", False)
+    with pytest.raises(RuntimeError, match="DATABASE_URL is required"):
+        _ = Settings(app_env="production", database_url="").resolved_database_url
+
+
+def test_production_rejects_sqlite(monkeypatch):
+    monkeypatch.setattr(config_module, "IS_VERCEL", False)
+    with pytest.raises(RuntimeError, match="Production requires PostgreSQL"):
+        _ = Settings(app_env="production", database_url="sqlite:///./x.db").resolved_database_url
+
+
+def test_development_may_use_sqlite_when_explicit(monkeypatch):
+    monkeypatch.setattr(config_module, "IS_VERCEL", False)
+    assert Settings(app_env="development", database_url="sqlite:///./x.db").resolved_database_url == "sqlite:///./x.db"
+
+
+def test_is_postgres_does_not_hide_configuration_errors(monkeypatch):
+    # Previously is_postgres returned False and hid the missing-database error.
+    monkeypatch.setattr(config_module, "IS_VERCEL", True)
+    with pytest.raises(RuntimeError):
+        _ = Settings(database_url="").is_postgres
+
+
+def test_backend_label_reports_unconfigured_instead_of_raising(monkeypatch):
+    monkeypatch.setattr(config_module, "IS_VERCEL", True)
+    assert Settings(database_url="").database_backend_label() == "unconfigured"
+    assert Settings(database_url="postgresql://u:p@h/db").database_backend_label() == "postgresql"

@@ -46,6 +46,14 @@ def init_db() -> None:
 
     inspector = inspect(engine)
     tables = set(inspector.get_table_names())
+    if "projects" in tables:
+        cols = {c["name"] for c in inspector.get_columns("projects")}
+        if "owner_hash" not in cols:
+            # Legacy rows keep NULL and are therefore visible to no one: they are never exposed by default.
+            with engine.begin() as conn:
+                conn.execute(text("ALTER TABLE projects ADD COLUMN owner_hash VARCHAR(64)"))
+        with engine.begin() as conn:
+            conn.execute(text("CREATE INDEX IF NOT EXISTS ix_projects_owner_hash ON projects (owner_hash)"))
     if "project_inputs" in tables:
         cols = {c["name"] for c in inspector.get_columns("project_inputs")}
         if "storage_path" not in cols:
@@ -59,7 +67,7 @@ def init_db() -> None:
 
 def check_db_health() -> dict:
     """Verify live database connectivity without exposing credentials."""
-    backend = "postgresql" if settings.is_postgres else "sqlite"
+    backend = settings.database_backend_label()
     try:
         with get_engine().connect() as conn:
             conn.execute(text("SELECT 1"))

@@ -15,6 +15,7 @@ from ...agents.requirement_pipeline import (
 )
 from ...config import settings
 from ...database.session import check_db_health, get_db
+from ...security import OwnerDep
 from ...models.entities import (
     AuditLog,
     BriefVersion,
@@ -92,7 +93,7 @@ async def _read_upload(file: UploadFile, allowed_mimes: set[str]) -> tuple[bytes
     return data, mime
 
 
-def _get_project_or_404(db: Session, project_id: str) -> Project:
+def _get_project_or_404(db: Session, project_id: str, owner_hash: str) -> Project:
     project = (
         db.query(Project)
         .options(
@@ -104,7 +105,7 @@ def _get_project_or_404(db: Session, project_id: str) -> Project:
             selectinload(Project.history),
             selectinload(Project.conversations),
         )
-        .filter(Project.id == project_id)
+        .filter(Project.id == project_id, Project.owner_hash == owner_hash)
         .first()
     )
     if not project:
@@ -120,7 +121,7 @@ def health():
         "ai_configured": bool(api_key),
         "provider": provider,
         "model": model_name,
-        "database_backend": "postgresql" if settings.is_postgres else "sqlite",
+        "database_backend": settings.database_backend_label(),
     }
 
 
@@ -135,8 +136,8 @@ def health_db():
 
 
 @router.post("/projects")
-def create_project(body: ProjectCreate, db: Session = Depends(get_db)):
-    project = Project(title=body.title.strip(), domain=body.domain.strip(), status="draft")
+def create_project(body: ProjectCreate, db: Session = Depends(get_db), owner: str = OwnerDep):
+    project = Project(owner_hash=owner, title=body.title.strip(), domain=body.domain.strip(), status="draft")
     db.add(project)
     db.flush()
     if body.initial_text.strip():
@@ -159,9 +160,9 @@ def list_projects(
     search: str = Query(default=""),
     domain: str = Query(default=""),
     sort: str = Query(default="recent"),
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_db), owner: str = OwnerDep,
 ):
-    query = db.query(Project).options(
+    query = db.query(Project).filter(Project.owner_hash == owner).options(
         selectinload(Project.requirements),
         selectinload(Project.questions),
         selectinload(Project.brief_versions),
@@ -183,13 +184,13 @@ def list_projects(
 
 
 @router.get("/projects/{project_id}")
-def get_project(project_id: str, db: Session = Depends(get_db)):
-    return serialize_project_detail(_get_project_or_404(db, project_id))
+def get_project(project_id: str, db: Session = Depends(get_db), owner: str = OwnerDep):
+    return serialize_project_detail(_get_project_or_404(db, project_id, owner))
 
 
 @router.patch("/projects/{project_id}")
-def update_project(project_id: str, body: ProjectUpdate, db: Session = Depends(get_db)):
-    project = _get_project_or_404(db, project_id)
+def update_project(project_id: str, body: ProjectUpdate, db: Session = Depends(get_db), owner: str = OwnerDep):
+    project = _get_project_or_404(db, project_id, owner)
     if body.title is not None:
         project.title = body.title.strip()
     if body.domain is not None:
@@ -203,19 +204,19 @@ def update_project(project_id: str, body: ProjectUpdate, db: Session = Depends(g
 
 
 @router.delete("/projects/{project_id}")
-def delete_project(project_id: str, db: Session = Depends(get_db)):
-    project = _get_project_or_404(db, project_id)
+def delete_project(project_id: str, db: Session = Depends(get_db), owner: str = OwnerDep):
+    project = _get_project_or_404(db, project_id, owner)
     db.delete(project)
     db.commit()
     return {"deleted": project_id}
 
 
 @router.post("/analyze")
-async def analyze_request(body: AnalyzeRequest, db: Session = Depends(get_db)):
+async def analyze_request(body: AnalyzeRequest, db: Session = Depends(get_db), owner: str = OwnerDep):
     if body.project_id:
-        project = _get_project_or_404(db, body.project_id)
+        project = _get_project_or_404(db, body.project_id, owner)
     else:
-        project = Project(title=body.title.strip() or "Untitled Project", domain=body.domain.strip(), status="draft")
+        project = Project(owner_hash=owner, title=body.title.strip() or "Untitled Project", domain=body.domain.strip(), status="draft")
         db.add(project)
         db.flush()
 
@@ -239,15 +240,17 @@ async def analyze_request(body: AnalyzeRequest, db: Session = Depends(get_db)):
 async def analyze_image(
     file: UploadFile,
     project_id: str | None = Query(default=None),
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_db), owner: str = OwnerDep,
 ):
+    if project_id:
+        _get_project_or_404(db, project_id, owner)  # check ownership before anything is written to disk
     data, mime = await _read_upload(file, ALLOWED_IMAGES)
     ext = mime.split("/")[-1]
     stored = _save_upload_file(project_id, "images", data, ext)
     extracted = await _run_ai(extract_requirements_from_image(data, mime))
     input_id = None
     if project_id:
-        project = _get_project_or_404(db, project_id)
+        project = _get_project_or_404(db, project_id, owner)
         inp = ProjectInput(
             project_id=project.id,
             input_type="image",
@@ -274,15 +277,17 @@ async def analyze_image(
 async def analyze_audio(
     file: UploadFile,
     project_id: str | None = Query(default=None),
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_db), owner: str = OwnerDep,
 ):
+    if project_id:
+        _get_project_or_404(db, project_id, owner)  # check ownership before anything is written to disk
     data, mime = await _read_upload(file, ALLOWED_AUDIO)
     ext = "mp3" if mime == "audio/mpeg" else mime.split("/")[-1]
     stored = _save_upload_file(project_id, "audio", data, ext)
     transcript = await _run_ai(transcribe_audio_english(data, mime, file.filename or f"recording.{ext}"))
     input_id = None
     if project_id:
-        project = _get_project_or_404(db, project_id)
+        project = _get_project_or_404(db, project_id, owner)
         inp = ProjectInput(
             project_id=project.id,
             input_type="audio",
@@ -306,8 +311,8 @@ async def analyze_audio(
 
 
 @router.get("/projects/{project_id}/files/{input_id}/download")
-def download_project_file(project_id: str, input_id: str, db: Session = Depends(get_db)):
-    project = _get_project_or_404(db, project_id)
+def download_project_file(project_id: str, input_id: str, db: Session = Depends(get_db), owner: str = OwnerDep):
+    project = _get_project_or_404(db, project_id, owner)
     inp = db.get(ProjectInput, input_id)
     if not inp or inp.project_id != project.id or not inp.storage_path:
         raise HTTPException(status_code=404, detail="Stored file not found.")
@@ -323,8 +328,8 @@ def download_project_file(project_id: str, input_id: str, db: Session = Depends(
 
 
 @router.get("/projects/{project_id}/files/{input_id}/transcript")
-def download_transcript(project_id: str, input_id: str, db: Session = Depends(get_db)):
-    project = _get_project_or_404(db, project_id)
+def download_transcript(project_id: str, input_id: str, db: Session = Depends(get_db), owner: str = OwnerDep):
+    project = _get_project_or_404(db, project_id, owner)
     inp = db.get(ProjectInput, input_id)
     if not inp or inp.project_id != project.id:
         raise HTTPException(status_code=404, detail="Transcript not found.")
@@ -337,8 +342,8 @@ def download_transcript(project_id: str, input_id: str, db: Session = Depends(ge
 
 
 @router.get("/projects/{project_id}/analysis")
-def get_analysis(project_id: str, db: Session = Depends(get_db)):
-    detail = serialize_project_detail(_get_project_or_404(db, project_id))
+def get_analysis(project_id: str, db: Session = Depends(get_db), owner: str = OwnerDep):
+    detail = serialize_project_detail(_get_project_or_404(db, project_id, owner))
     return {
         "analysis": detail["analysis"],
         "requirements": detail["requirements"],
@@ -347,8 +352,8 @@ def get_analysis(project_id: str, db: Session = Depends(get_db)):
 
 
 @router.patch("/projects/{project_id}/requirements/{req_id}")
-def update_requirement(project_id: str, req_id: str, body: RequirementUpdate, db: Session = Depends(get_db)):
-    project = _get_project_or_404(db, project_id)
+def update_requirement(project_id: str, req_id: str, body: RequirementUpdate, db: Session = Depends(get_db), owner: str = OwnerDep):
+    project = _get_project_or_404(db, project_id, owner)
     req = db.get(RequirementItem, req_id)
     if not req or req.project_id != project.id:
         raise HTTPException(status_code=404, detail="Requirement not found.")
@@ -363,8 +368,8 @@ def update_requirement(project_id: str, req_id: str, body: RequirementUpdate, db
 
 
 @router.delete("/projects/{project_id}/requirements/{req_id}")
-def delete_requirement(project_id: str, req_id: str, db: Session = Depends(get_db)):
-    project = _get_project_or_404(db, project_id)
+def delete_requirement(project_id: str, req_id: str, db: Session = Depends(get_db), owner: str = OwnerDep):
+    project = _get_project_or_404(db, project_id, owner)
     req = db.get(RequirementItem, req_id)
     if not req or req.project_id != project.id:
         raise HTTPException(status_code=404, detail="Requirement not found.")
@@ -377,8 +382,8 @@ def delete_requirement(project_id: str, req_id: str, db: Session = Depends(get_d
 
 
 @router.post("/projects/{project_id}/clarifications")
-def add_clarification(project_id: str, body: ClarificationCreate, db: Session = Depends(get_db)):
-    project = _get_project_or_404(db, project_id)
+def add_clarification(project_id: str, body: ClarificationCreate, db: Session = Depends(get_db), owner: str = OwnerDep):
+    project = _get_project_or_404(db, project_id, owner)
     next_num = len(project.questions) + 1
     q = ClarificationQuestion(
         project_id=project.id,
@@ -398,8 +403,8 @@ def add_clarification(project_id: str, body: ClarificationCreate, db: Session = 
 
 
 @router.post("/projects/{project_id}/answers")
-async def submit_answers(project_id: str, body: AnswersSubmit, db: Session = Depends(get_db)):
-    project = _get_project_or_404(db, project_id)
+async def submit_answers(project_id: str, body: AnswersSubmit, db: Session = Depends(get_db), owner: str = OwnerDep):
+    project = _get_project_or_404(db, project_id, owner)
     now_iso = datetime.now(timezone.utc).isoformat()
     q_by_id = {q.id: q for q in project.questions}
 
@@ -447,8 +452,8 @@ async def submit_answers(project_id: str, body: AnswersSubmit, db: Session = Dep
 
 
 @router.post("/projects/{project_id}/reanalyze")
-async def reanalyze_project(project_id: str, db: Session = Depends(get_db)):
-    project = _get_project_or_404(db, project_id)
+async def reanalyze_project(project_id: str, db: Session = Depends(get_db), owner: str = OwnerDep):
+    project = _get_project_or_404(db, project_id, owner)
     base_source = "\n\n".join(i.extracted_text for i in project.inputs if i.extracted_text.strip())
     if not base_source:
         raise HTTPException(status_code=400, detail="Project has no input text to analyze.")
@@ -460,8 +465,8 @@ async def reanalyze_project(project_id: str, db: Session = Depends(get_db)):
 
 
 @router.get("/projects/{project_id}/brief")
-def get_brief(project_id: str, db: Session = Depends(get_db)):
-    project = _get_project_or_404(db, project_id)
+def get_brief(project_id: str, db: Session = Depends(get_db), owner: str = OwnerDep):
+    project = _get_project_or_404(db, project_id, owner)
     if not project.brief_versions:
         raise HTTPException(status_code=404, detail="No brief generated yet.")
     latest = project.brief_versions[-1]
@@ -476,8 +481,8 @@ def get_brief(project_id: str, db: Session = Depends(get_db)):
 
 
 @router.put("/projects/{project_id}/brief")
-def update_brief(project_id: str, body: BriefUpdateRequest, db: Session = Depends(get_db)):
-    project = _get_project_or_404(db, project_id)
+def update_brief(project_id: str, body: BriefUpdateRequest, db: Session = Depends(get_db), owner: str = OwnerDep):
+    project = _get_project_or_404(db, project_id, owner)
     latest = project.brief_versions[-1] if project.brief_versions else None
     next_ver = (latest.version_number + 1) if latest else 1
 
@@ -503,8 +508,8 @@ def update_brief(project_id: str, body: BriefUpdateRequest, db: Session = Depend
 
 
 @router.get("/projects/{project_id}/history")
-def get_history(project_id: str, db: Session = Depends(get_db)):
-    project = _get_project_or_404(db, project_id)
+def get_history(project_id: str, db: Session = Depends(get_db), owner: str = OwnerDep):
+    project = _get_project_or_404(db, project_id, owner)
     return [
         {"id": h.id, "action": h.action, "actor": h.actor, "details": h.details, "created_at": h.created_at}
         for h in project.history
@@ -516,9 +521,9 @@ def get_conversations(
     project_id: str,
     limit: int = Query(default=100, ge=1, le=500),
     offset: int = Query(default=0, ge=0),
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_db), owner: str = OwnerDep,
 ):
-    exists = db.query(Project.id).filter(Project.id == project_id).first()
+    exists = db.query(Project.id).filter(Project.id == project_id, Project.owner_hash == owner).first()
     if not exists:
         raise HTTPException(status_code=404, detail="Project not found.")
     rows = (
@@ -542,8 +547,8 @@ def get_conversations(
 
 
 @router.get("/projects/{project_id}/conversations/summary")
-def get_conversations_summary(project_id: str, db: Session = Depends(get_db)):
-    exists = db.query(Project.id).filter(Project.id == project_id).first()
+def get_conversations_summary(project_id: str, db: Session = Depends(get_db), owner: str = OwnerDep):
+    exists = db.query(Project.id).filter(Project.id == project_id, Project.owner_hash == owner).first()
     if not exists:
         raise HTTPException(status_code=404, detail="Project not found.")
     rows = (
@@ -572,9 +577,9 @@ def get_conversations_summary(project_id: str, db: Session = Depends(get_db)):
 
 @router.post("/projects/{project_id}/conversations")
 async def post_conversation_message(
-    project_id: str, body: ConversationMessageCreate, db: Session = Depends(get_db)
+    project_id: str, body: ConversationMessageCreate, db: Session = Depends(get_db), owner: str = OwnerDep
 ):
-    project = _get_project_or_404(db, project_id)
+    project = _get_project_or_404(db, project_id, owner)
     conv_id = (body.conversation_id or (project.conversations[0].conversation_id if project.conversations else str(uuid.uuid4())))
 
     history_msgs = [
@@ -632,9 +637,9 @@ async def post_conversation_message(
 def export_brief(
     project_id: str,
     format: str = Query(default="pdf", pattern="^(pdf|docx|md|json)$"),
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_db), owner: str = OwnerDep,
 ):
-    project = _get_project_or_404(db, project_id)
+    project = _get_project_or_404(db, project_id, owner)
     if not project.brief_versions:
         raise HTTPException(status_code=404, detail="No brief available to export.")
     latest = project.brief_versions[-1]

@@ -9,6 +9,8 @@ class Settings(BaseSettings):
 
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
+    # development (default) or production. Production requires PostgreSQL.
+    app_env: str = "development"
     ai_provider: str = "auto"  # auto | openai | gemini
     openai_api_key: str = ""
     openai_model: str = "gpt-4o-mini"
@@ -16,7 +18,7 @@ class Settings(BaseSettings):
     gemini_model: str = "gemini-3.5-flash-lite"
     gemini_base_url: str = "https://generativelanguage.googleapis.com/v1beta/openai/"
 
-    # Required in production (Supabase Postgres). Local development falls back to a SQLite file.
+    # Required in production (Supabase Postgres). SQLite is a development-only fallback.
     database_url: str = ""
     # Comma-separated list of exact browser origins allowed to call the API.
     frontend_origin: str = "http://localhost:5173"
@@ -28,29 +30,38 @@ class Settings(BaseSettings):
         return [o.strip().rstrip("/") for o in self.frontend_origin.split(",") if o.strip()]
 
     @property
-    def resolved_database_url(self) -> str:
-        """Return a SQLAlchemy URL. Raises RuntimeError when production has no database configured.
+    def is_production(self) -> bool:
+        return IS_VERCEL or self.app_env.strip().lower() == "production"
 
-        Never falls back to a filesystem database on Vercel: serverless /tmp storage is discarded
-        between invocations, which would silently lose client projects.
+    @property
+    def resolved_database_url(self) -> str:
+        """Return a SQLAlchemy URL. Raises RuntimeError whenever production would use anything but PostgreSQL.
+
+        Production never falls back to a filesystem database: serverless /tmp storage is discarded between
+        invocations, and a local file is lost when a host restarts. Both would silently lose client projects.
         """
         url = self.database_url.strip()
         if not url:
-            if IS_VERCEL:
-                raise RuntimeError("DATABASE_URL is not set. Add the Supabase Postgres connection string in Vercel.")
+            if self.is_production:
+                raise RuntimeError("DATABASE_URL is required in production and must point to PostgreSQL.")
             return "sqlite:///./briefready.db"
-        if url.startswith("postgres://"):
-            url = "postgresql+psycopg://" + url[len("postgres://"):]
-        elif url.startswith("postgresql://"):
-            url = "postgresql+psycopg://" + url[len("postgresql://"):]
+        if url.startswith("postgres://") or url.startswith("postgresql://"):
+            url = "postgresql+psycopg://" + url.split("://", 1)[1]
+        if self.is_production and not url.startswith("postgresql"):
+            raise RuntimeError("Production requires PostgreSQL. SQLite is for development only.")
         return url
 
     @property
     def is_postgres(self) -> bool:
+        # Deliberately does not swallow configuration errors: callers should see them.
+        return self.resolved_database_url.startswith("postgresql")
+
+    def database_backend_label(self) -> str:
+        """Safe label for health endpoints. Never raises, so a misconfigured deployment can still report why."""
         try:
-            return self.resolved_database_url.startswith("postgresql")
+            return "postgresql" if self.is_postgres else "sqlite"
         except RuntimeError:
-            return False
+            return "unconfigured"
 
     def resolve_ai_provider(self) -> tuple[str, str, str, str | None]:
         """Return (provider, api_key, model_name, base_url) safely without logging secrets."""

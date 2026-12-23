@@ -46,7 +46,8 @@ app.add_middleware(
     allow_origins=settings.frontend_origins or ["http://localhost:5173"],
     allow_credentials=False,
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allow_headers=["Content-Type", "Authorization"],
+    allow_headers=["Content-Type", "X-Owner-Token"],
+    expose_headers=["Content-Disposition"],
 )
 
 
