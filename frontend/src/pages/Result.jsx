@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { motion } from 'motion/react'
+import { AnimatePresence, motion } from 'motion/react'
 import {
   AlertTriangle,
   CheckCircle2,
@@ -373,6 +373,7 @@ export default function Result() {
           </div>
 
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            <AnimatePresence mode="popLayout">
             {filteredReqs.map((r, idx) => {
               const isConfirmed = r.classification === 'Confirmed'
               const isUnclear = r.classification === 'Unclear'
@@ -386,9 +387,12 @@ export default function Result() {
               return (
                 <motion.article
                   key={r.id}
-                  initial={{ opacity: 0, y: 12 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.32, delay: Math.min(idx * 0.04, 0.32), ease: [0.22, 1, 0.36, 1] }}
+                  layout
+                  initial={{ opacity: 0, y: 14, scale: 0.97 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.94 }}
+                  transition={{ duration: 0.3, delay: Math.min(idx * 0.035, 0.28), ease: [0.22, 1, 0.36, 1] }}
+                  whileHover={{ y: -3 }}
                   className="card-editorial flex flex-col justify-between rounded-2xl p-5"
                 >
                   <div>
@@ -470,6 +474,7 @@ export default function Result() {
                 </motion.article>
               )
             })}
+            </AnimatePresence>
           </div>
         </div>
       )}

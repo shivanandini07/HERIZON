@@ -153,6 +153,22 @@ export default function Landing() {
           },
         })
       })
+      gsap.utils.toArray('.stagger-grid').forEach((grid) => {
+        const cards = grid.querySelectorAll('.stagger-card')
+        if (!cards.length) return
+        gsap.from(cards, {
+          y: 28,
+          opacity: 0,
+          duration: 0.65,
+          stagger: 0.08,
+          ease: 'power3.out',
+          scrollTrigger: {
+            trigger: grid,
+            start: 'top 84%',
+            once: true,
+          },
+        })
+      })
     }, rootRef)
     return () => ctx.revert()
   }, [animationsPaused])
@@ -191,14 +207,16 @@ export default function Landing() {
             From Raw Message to Ready Brief
           </h2>
         </div>
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+        <div className="stagger-grid grid gap-6 md:grid-cols-2 lg:grid-cols-4">
           {WORKFLOW_STEPS.map((st, idx) => (
-            <div
+            <motion.div
               key={st.num}
               data-cursor="illustration"
+              whileHover={{ y: -5, scale: 1.015 }}
+              transition={{ type: 'spring', stiffness: 280, damping: 22 }}
               onMouseEnter={() => setHoveredStep(idx)}
               onMouseLeave={() => setHoveredStep(null)}
-              className="card-editorial group relative overflow-hidden rounded-2xl p-6"
+              className="stagger-card card-editorial group relative overflow-hidden rounded-2xl p-6"
             >
               <div className="flex items-start justify-between">
                 <span className="font-display text-3xl font-bold text-gold">{st.num}</span>
@@ -216,7 +234,7 @@ export default function Landing() {
               </div>
               <h3 className="mt-4 font-display text-xl font-bold text-text-main">{st.title}</h3>
               <p className="mt-2 text-sm leading-relaxed text-text-muted">{st.desc}</p>
-            </div>
+            </motion.div>
           ))}
         </div>
       </section>
@@ -229,17 +247,23 @@ export default function Landing() {
             Built for Real Requirements Engineering
           </h2>
         </div>
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="stagger-grid grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {FEATURES.map((f) => {
             const Icon = f.icon
             return (
-              <div key={f.title} data-cursor="illustration" className="card-editorial group rounded-2xl p-5">
+              <motion.div
+                key={f.title}
+                data-cursor="illustration"
+                whileHover={{ y: -5, scale: 1.015 }}
+                transition={{ type: 'spring', stiffness: 280, damping: 22 }}
+                className="stagger-card card-editorial group rounded-2xl p-5"
+              >
                 <div className="inline-flex rounded-xl bg-gold/15 p-2.5 text-gold transition-transform duration-300 group-hover:scale-110 group-hover:rotate-3">
                   <Icon className="h-5 w-5" />
                 </div>
                 <h3 className="mt-4 font-display text-lg font-bold text-text-main">{f.title}</h3>
                 <p className="mt-1.5 text-sm leading-relaxed text-text-muted">{f.desc}</p>
-              </div>
+              </motion.div>
             )
           })}
         </div>

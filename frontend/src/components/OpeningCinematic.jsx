@@ -13,10 +13,10 @@ gsap.registerPlugin(ScrollTrigger)
 const AmbientField3D = lazy(() => import('./AmbientField3D'))
 
 const KYRA_STATES = [
-  { state: 'idle', bubble: 'Move your cursor — I’m Kyra, your requirements companion.' },
+  { state: 'happy', bubble: 'Hi, I’m Kyra. Welcome to BriefReady — let’s bring clarity to your next project.' },
   { state: 'curious', bubble: 'Share a messy client chat and watch vagueness unfold into clarity.' },
   { state: 'analysing', bubble: 'Every Confirmed requirement is grounded in an exact quote.' },
-  { state: 'happy', bubble: 'Ready whenever you are — let’s build your first brief!' },
+  { state: 'guiding', bubble: 'Move your cursor or click Enter BriefReady when you’re ready!' },
 ]
 
 const HEADLINE_WORDS = ['Every', 'great', 'project', 'starts', 'with', 'clarity.']
@@ -38,68 +38,67 @@ export default function OpeningCinematic() {
     if (animationsPaused || reduced) return
 
     const ctx = gsap.context(() => {
-      // Non-blocking 8-stage choreographed Clarity Portal timeline
       const tl = gsap.timeline({ defaults: { ease: 'power3.out' } })
 
-      // Stage 1 (2.0s): Luminous flowing surface gradually reveals
-      tl.fromTo('.portal-surface', { opacity: 0 }, { opacity: 1, duration: 2.0, ease: 'sine.inOut' })
+      // Beat 1 (0.0s): Flowing luminous GLSL surface unfolds + Kyra appears FIRST
+      tl.fromTo('.portal-surface', { opacity: 0 }, { opacity: 1, duration: 1.8, ease: 'sine.inOut' })
+        .fromTo(
+          kyraWrapRef.current,
+          { opacity: 0, y: 36, scale: 0.82 },
+          { opacity: 1, y: 0, scale: 1, duration: 1.8, ease: 'expo.out' },
+          0.2
+        )
 
-        // Stage 2 (2.0s): Organic Clarity Portal expands & paper-like brief layers unfold
+        // Beat 2 (1.3s): Organic Clarity Portal & unfolding paper layers expand around Kyra
         .fromTo(
           portalRef.current,
-          { clipPath: 'circle(8% at 50% 48%)', scale: 0.9, opacity: 0.4 },
-          { clipPath: 'circle(75% at 50% 50%)', scale: 1, opacity: 1, duration: 2.0, ease: 'expo.out' },
-          0.35
-        )
-        .fromTo(
-          paperLeftRef.current,
-          { opacity: 0, x: 40, rotate: 6, scale: 0.92 },
-          { opacity: 1, x: 0, rotate: -2, scale: 1, duration: 1.5, ease: 'expo.out' },
+          { clipPath: 'circle(14% at 50% 42%)', scale: 0.94, opacity: 0.7 },
+          { clipPath: 'circle(85% at 50% 50%)', scale: 1, opacity: 1, duration: 2.0, ease: 'expo.out' },
           1.1
         )
         .fromTo(
-          paperRightRef.current,
-          { opacity: 0, x: -40, rotate: -6, scale: 0.92 },
-          { opacity: 1, x: 0, rotate: 2, scale: 1, duration: 1.5, ease: 'expo.out' },
-          1.25
+          '.opening-eyebrow',
+          { opacity: 0, y: -12 },
+          { opacity: 1, y: 0, duration: 0.9 },
+          1.35
         )
-
-        // Stage 3 (2.0s): Kyra emerges smoothly and settles
         .fromTo(
-          kyraWrapRef.current,
-          { opacity: 0, y: 42, scale: 0.85 },
-          { opacity: 1, y: 0, scale: 1, duration: 2.0, ease: 'expo.out' },
-          1.4
+          paperLeftRef.current,
+          { opacity: 0, x: 44, rotate: 6, scale: 0.9 },
+          { opacity: 1, x: 0, rotate: -2, scale: 1, duration: 1.4, ease: 'expo.out' },
+          1.5
+        )
+        .fromTo(
+          paperRightRef.current,
+          { opacity: 0, x: -44, rotate: -6, scale: 0.9 },
+          { opacity: 1, x: 0, rotate: 2, scale: 1, duration: 1.4, ease: 'expo.out' },
+          1.65
         )
 
-        // Stage 5 (2.0s): Main headline reveals word-by-word using masks
+        // Beat 3 (2.1s): Masked word-by-word headline + staggered subcopy + magnetic CTAs
         .fromTo(
           '.headline-word',
           { yPercent: 115, opacity: 0 },
-          { yPercent: 0, opacity: 1, duration: 1.2, stagger: 0.14, ease: 'expo.out' },
-          2.1
+          { yPercent: 0, opacity: 1, duration: 1.15, stagger: 0.13, ease: 'expo.out' },
+          2.0
         )
-
-        // Stage 6 (1.5s): Supporting text reveals with staggered motion
         .fromTo(
           '.opening-subcopy',
           { opacity: 0, y: 18 },
-          { opacity: 1, y: 0, duration: 1.5, ease: 'power3.out' },
-          2.9
+          { opacity: 1, y: 0, duration: 1.35, ease: 'power3.out' },
+          2.75
         )
-
-        // Stage 7 (1.0s): Magnetic buttons enter smoothly
         .fromTo(
           '.opening-actions',
           { opacity: 0, y: 16 },
           { opacity: 1, y: 0, duration: 1.0, ease: 'power3.out' },
-          3.4
+          3.2
         )
 
-      // Stage 8: Scroll-controlled transition into the BriefReady experience
+      // Beat 4: Scroll-controlled depth transition into #scroll-story
       gsap.to(portalRef.current, {
         scale: 0.94,
-        y: -48,
+        y: -46,
         borderRadius: '48px',
         ease: 'none',
         scrollTrigger: {
@@ -111,7 +110,7 @@ export default function OpeningCinematic() {
       })
 
       gsap.to(paperLeftRef.current, {
-        x: -52,
+        x: -54,
         rotate: -6,
         ease: 'none',
         scrollTrigger: {
@@ -123,7 +122,7 @@ export default function OpeningCinematic() {
       })
 
       gsap.to(paperRightRef.current, {
-        x: 52,
+        x: 54,
         rotate: 6,
         ease: 'none',
         scrollTrigger: {
@@ -154,7 +153,7 @@ export default function OpeningCinematic() {
       ref={sectionRef}
       className="relative flex min-h-[94vh] flex-col items-center justify-center overflow-hidden px-5 pb-16 pt-10"
     >
-      {/* Stage 1: Flowing Organic Luminous Surface */}
+      {/* Flowing Organic Luminous Surface */}
       <div className="portal-surface pointer-events-none absolute inset-0">
         <Suspense fallback={null}>
           <AmbientField3D />
@@ -171,17 +170,17 @@ export default function OpeningCinematic() {
         />
       )}
 
-      {/* Stage 2: Organic Expanding Clarity Portal */}
+      {/* Organic Expanding Clarity Portal */}
       <div
         ref={portalRef}
         className="glass-panel relative z-10 mx-auto flex w-full max-w-5xl flex-col items-center rounded-[44px] border-gold/30 px-6 py-12 text-center shadow-2xl md:px-14 md:py-14"
       >
-        <span className="inline-flex items-center gap-2 rounded-full border border-gold/40 bg-bg/50 px-4 py-1.5 text-xs font-bold uppercase tracking-[0.2em] text-gold">
+        <span className="opening-eyebrow inline-flex items-center gap-2 rounded-full border border-gold/40 bg-bg/50 px-4 py-1.5 text-xs font-bold uppercase tracking-[0.2em] text-gold">
           <Sparkles className="h-3.5 w-3.5" />
           Clarity Portal • BriefReady
         </span>
 
-        {/* Stage 3 & 4: Kyra + Unfolding Paper Layers */}
+        {/* Kyra First + Unfolding Paper Layers */}
         <div className="relative mt-7 flex w-full items-center justify-center gap-6">
           <div
             ref={paperLeftRef}
@@ -201,7 +200,7 @@ export default function OpeningCinematic() {
             className="flex cursor-pointer flex-col items-center"
           >
             <Mascot
-              size={162}
+              size={168}
               state={enteringApp ? 'celebrating' : currentKyra.state}
               message={currentKyra.bubble}
             />
@@ -221,25 +220,21 @@ export default function OpeningCinematic() {
           </div>
         </div>
 
-        {/* Stage 5: Masked Word-by-Word Headline */}
+        {/* Masked Word-by-Word Headline */}
         <h1 className="mt-7 max-w-4xl font-display text-4xl font-bold leading-[1.06] tracking-tight text-text-main sm:text-5xl lg:text-[4rem]">
           {HEADLINE_WORDS.map((word, idx) => (
             <span key={idx} className="mr-[0.26em] inline-block overflow-hidden align-bottom">
-              <span
-                className={`headline-word inline-block ${word.includes('clarity') ? 'text-gold' : ''}`}
-              >
+              <span className={`headline-word inline-block ${word.includes('clarity') ? 'text-gold' : ''}`}>
                 {word}
               </span>
             </span>
           ))}
         </h1>
 
-        {/* Stage 6: Supporting Message */}
         <p className="opening-subcopy mt-4 max-w-2xl text-base leading-relaxed text-text-muted sm:text-lg">
           Meet Kyra. Your intelligent companion for transforming ideas into development-ready requirements.
         </p>
 
-        {/* Stage 7: Magnetic Actions */}
         <div className="opening-actions mt-8 flex flex-wrap items-center justify-center gap-4">
           <MagneticButton
             onClick={handleEnterApp}
@@ -253,7 +248,7 @@ export default function OpeningCinematic() {
             href="#scroll-story"
             className="inline-flex items-center gap-2 rounded-full border border-gold/40 bg-surface/80 px-6 py-3 text-sm font-semibold text-text-main transition-all hover:border-gold"
           >
-            Watch How Kyra Works
+            Explore the Experience
             <ArrowDown className="h-4 w-4 text-gold" />
           </MagneticButton>
         </div>
