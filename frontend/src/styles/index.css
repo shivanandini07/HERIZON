@@ -10,7 +10,8 @@
   --color-emerald-soft: var(--br-accent-soft);
   --color-text-main: var(--br-text);
   --color-text-muted: var(--br-text-muted);
-  --color-gold: #B08A4F;
+  --color-text-supporting: var(--br-text-supporting);
+  --color-gold: #C8A24A;
   --color-ivory: #F2EBDD;
   --color-ink: #102F27;
   --color-sage: #78947F;
@@ -31,7 +32,8 @@
   --br-accent: #D4AE6E;
   --br-accent-soft: #78947F;
   --br-text: #F2EBDD;
-  --br-text-muted: #B8C7BD;
+  --br-text-muted: #A8BCAE;
+  --br-text-supporting: #D8D0C0;
   --br-border: rgba(176, 138, 79, 0.24);
   --br-border-strong: rgba(176, 138, 79, 0.52);
   --br-glass: rgba(16, 47, 39, 0.82);
@@ -51,7 +53,8 @@
   --br-accent: #185844;
   --br-accent-soft: #3E695B;
   --br-text: #102F27;
-  --br-text-muted: #355549;
+  --br-text-muted: #3E5C50;
+  --br-text-supporting: #5A5A52;
   --br-border: rgba(24, 88, 68, 0.18);
   --br-border-strong: rgba(176, 138, 79, 0.48);
   --br-glass: rgba(242, 235, 221, 0.86);
@@ -66,7 +69,47 @@ html {
   background-color: var(--br-bg);
   color: var(--br-text);
   font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.6;
   -webkit-font-smoothing: antialiased;
+}
+
+@layer base {
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    color: var(--br-text);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+  }
+
+  h1 {
+    font-size: clamp(2rem, 3.8vw, 3.75rem);
+  }
+
+  h2 {
+    font-size: clamp(1.65rem, 2.8vw, 2.5rem);
+  }
+
+  h3 {
+    font-size: clamp(1.2rem, 1.8vw, 1.65rem);
+    font-weight: 600;
+  }
+
+  h4 {
+    font-size: clamp(1.05rem, 1.3vw, 1.25rem);
+    font-weight: 600;
+  }
+
+  p {
+    line-height: 1.62;
+    font-weight: 400;
+  }
+
+  button, [role="button"] {
+    font-weight: 600;
+    letter-spacing: 0.01em;
+  }
 }
 
 body {

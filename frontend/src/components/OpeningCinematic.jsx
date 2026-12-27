@@ -328,10 +328,10 @@ export default function OpeningCinematic() {
             ref={paperLeftRef}
             className="glass-panel hidden max-w-[205px] rounded-2xl border-gold/30 p-4 text-left md:block"
           >
-            <span className="text-[10px] font-bold uppercase tracking-wider text-gold">Unfolding Input</span>
+            <span className="text-xs font-bold uppercase tracking-wider text-gold">Unfolding Input</span>
             <p className="mt-1 font-mono text-xs text-text-main">“Make it modern & fast”</p>
             <div className="mt-2 h-px w-full bg-gold/25" />
-            <p className="mt-2 text-[11px] text-text-muted">Flagged as Unclear until metrics are set</p>
+            <p className="mt-2 text-xs text-text-muted">Flagged as Unclear until metrics are set</p>
           </div>
 
           <div
@@ -346,7 +346,7 @@ export default function OpeningCinematic() {
               state={enteringApp ? 'celebrating' : currentKyra.state}
               message={currentKyra.bubble}
             />
-            <span className="mt-1 font-mono text-[10px] uppercase tracking-widest text-gold/85">
+            <span className="mt-1 font-mono text-xs uppercase tracking-widest text-gold">
               Click 3D Kyra • {currentKyra.state}
             </span>
           </div>
@@ -355,10 +355,10 @@ export default function OpeningCinematic() {
             ref={paperRightRef}
             className="glass-panel hidden max-w-[205px] rounded-2xl border-emerald-soft/35 p-4 text-left md:block"
           >
-            <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-accent">Structured Brief</span>
+            <span className="text-xs font-bold uppercase tracking-wider text-emerald-accent">Structured Brief</span>
             <p className="mt-1 font-mono text-xs text-text-main">“Ready within one month”</p>
             <div className="mt-2 h-px w-full bg-emerald-soft/25" />
-            <p className="mt-2 text-[11px] text-text-muted">Confirmed & linked to verbatim quote</p>
+            <p className="mt-2 text-xs text-text-muted">Confirmed & linked to verbatim quote</p>
           </div>
         </div>
 

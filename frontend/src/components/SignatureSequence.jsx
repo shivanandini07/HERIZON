@@ -158,7 +158,7 @@ export default function SignatureSequence() {
             strokeLinecap="round"
           />
         </svg>
-        <div className="mt-1 flex justify-between text-[11px] font-semibold text-text-muted">
+        <div className="mt-1 flex justify-between text-xs font-semibold text-text-muted">
           {STAGES.map((st, idx) => (
             <button
               key={st.id}
@@ -177,7 +177,7 @@ export default function SignatureSequence() {
         {/* Left: Raw Message -> Kyra Analysis Anchor */}
         <div className="space-y-4 lg:col-span-5">
           <div className="road-raw-quote rounded-2xl border border-gold/25 bg-surface/80 p-4">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-gold">01 • Raw Client Message</span>
+            <span className="text-xs font-bold uppercase tracking-wider text-gold">01 • Raw Client Message</span>
             <p className="mt-1.5 font-display text-sm leading-relaxed text-text-main md:text-base">
               “I need a <span className="evidence-highlight">modern</span> e-commerce website. Customers should{' '}
               <span className="evidence-highlight">browse products on mobile</span> within{' '}
@@ -188,9 +188,9 @@ export default function SignatureSequence() {
           <div className="flex items-center gap-4 rounded-2xl border border-emerald-primary/35 bg-bg-secondary/80 p-4">
             <Mascot size={92} state={current.kyra} />
             <div className="min-w-0 flex-1">
-              <p className="font-mono text-[11px] font-bold uppercase text-gold">{current.label}</p>
+              <p className="font-mono text-xs font-bold uppercase text-gold">{current.label}</p>
               <p className="mt-1 text-xs font-semibold leading-snug text-text-main">{current.msg}</p>
-              <p className="mt-1 text-[11px] text-text-muted">{current.detail}</p>
+              <p className="mt-1 text-xs text-text-muted">{current.detail}</p>
             </div>
           </div>
         </div>
@@ -203,7 +203,7 @@ export default function SignatureSequence() {
                 <CheckCircle2 className="h-4 w-4" /> 03 • Confirmed
               </div>
               <p className="mt-1.5 text-xs font-semibold text-text-main">Mobile catalog & 1-month target</p>
-              <p className="mt-1 text-[11px] text-text-muted">Backed by exact quotes.</p>
+              <p className="mt-1 text-xs text-text-muted">Backed by exact quotes.</p>
             </div>
 
             <div className="road-node-unclear rounded-2xl border border-dashed border-gold/55 bg-gold/10 p-3.5">
@@ -211,7 +211,7 @@ export default function SignatureSequence() {
                 <AlertTriangle className="h-4 w-4" /> 04 • Unclear
               </div>
               <p className="mt-1.5 text-xs font-semibold text-text-main">“Modern” visual style</p>
-              <p className="mt-1 text-[11px] text-text-muted">Needs measurable criteria.</p>
+              <p className="mt-1 text-xs text-text-muted">Needs measurable criteria.</p>
             </div>
 
             <div className="road-node-missing rounded-2xl border border-emerald-soft/40 bg-surface-elevated p-3.5">
@@ -219,7 +219,7 @@ export default function SignatureSequence() {
                 <HelpCircle className="h-4 w-4" /> 05 • Missing
               </div>
               <p className="mt-1.5 text-xs font-semibold text-text-main">Payment gateway</p>
-              <p className="mt-1 text-[11px] text-text-muted">Marked To Be Confirmed.</p>
+              <p className="mt-1 text-xs text-text-muted">Marked To Be Confirmed.</p>
             </div>
           </div>
 
