@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
-import Mascot from './Mascot'
 import { useTheme } from '../context/ThemeContext'
 
 /**
@@ -11,21 +10,21 @@ import { useTheme } from '../context/ThemeContext'
  *   understanding, happy, confident, excited, proud (plus analysing/guiding/error/celebrating aliases)
  */
 const EMOTION_MAP = {
-  idle: { browY: 0, browTilt: 0, eyeScaleY: 1, eyeOpen: 0.35, mouthCurve: 1, headTilt: 0, bounce: 0.06 },
-  curious: { browY: 0.045, browTilt: 0.18, eyeScaleY: 1.15, eyeOpen: 1, mouthCurve: 0.7, headTilt: 0.14, bounce: 0.08 },
-  listening: { browY: 0.03, browTilt: 0.08, eyeScaleY: 1.1, eyeOpen: 1, mouthCurve: 0.4, headTilt: -0.1, bounce: 0.05 },
-  thinking: { browY: -0.02, browTilt: -0.22, eyeScaleY: 0.75, eyeOpen: 0.85, mouthCurve: 0.15, headTilt: 0.12, bounce: 0.04 },
-  analysing: { browY: -0.02, browTilt: -0.2, eyeScaleY: 0.8, eyeOpen: 0.9, mouthCurve: 0.2, headTilt: 0.1, bounce: 0.04 },
-  confused: { browY: 0.03, browTilt: 0.35, eyeScaleY: 0.9, eyeOpen: 0.95, mouthCurve: -0.45, headTilt: 0.2, bounce: 0.05 },
-  concerned: { browY: 0.02, browTilt: -0.32, eyeScaleY: 0.92, eyeOpen: 1, mouthCurve: -0.6, headTilt: -0.14, bounce: 0.04 },
-  understanding: { browY: 0.04, browTilt: 0.05, eyeScaleY: 1.05, eyeOpen: 0.85, mouthCurve: 0.95, headTilt: 0.05, bounce: 0.08 },
-  happy: { browY: 0.035, browTilt: 0.05, eyeScaleY: 1, eyeOpen: 0.2, mouthCurve: 1.15, headTilt: 0.04, bounce: 0.09 },
-  confident: { browY: 0.02, browTilt: -0.1, eyeScaleY: 0.95, eyeOpen: 0.75, mouthCurve: 1.0, headTilt: -0.04, bounce: 0.07 },
-  excited: { browY: 0.06, browTilt: 0.12, eyeScaleY: 1.2, eyeOpen: 0.25, mouthCurve: 1.35, headTilt: 0.06, bounce: 0.16 },
-  proud: { browY: 0.045, browTilt: -0.06, eyeScaleY: 1.05, eyeOpen: 0.2, mouthCurve: 1.25, headTilt: -0.06, bounce: 0.11 },
-  celebrating: { browY: 0.06, browTilt: 0.1, eyeScaleY: 1.15, eyeOpen: 0.2, mouthCurve: 1.3, headTilt: 0.05, bounce: 0.15 },
-  guiding: { browY: 0.03, browTilt: 0.1, eyeScaleY: 1.05, eyeOpen: 0.9, mouthCurve: 0.9, headTilt: 0.08, bounce: 0.07 },
-  error: { browY: -0.02, browTilt: -0.35, eyeScaleY: 0.85, eyeOpen: 1, mouthCurve: -0.8, headTilt: -0.15, bounce: 0.03 },
+  idle: { browY: 0.01, browTilt: 0, eyeScaleY: 1, eyeOpen: 1, mouthMode: 'smile', headTilt: 0, armPose: 'rest', bounce: 0.05 },
+  curious: { browY: 0.045, browTilt: 0.18, eyeScaleY: 1.12, eyeOpen: 1, mouthMode: 'openSmile', headTilt: 0.12, armPose: 'rest', bounce: 0.07 },
+  listening: { browY: 0.025, browTilt: 0.06, eyeScaleY: 0.8, eyeOpen: 0.3, mouthMode: 'smile', headTilt: -0.08, armPose: 'rest', bounce: 0.04 },
+  thinking: { browY: -0.015, browTilt: -0.22, eyeScaleY: 0.9, eyeOpen: 1, mouthMode: 'flat', headTilt: 0.1, armPose: 'chin', bounce: 0.03 },
+  analysing: { browY: -0.015, browTilt: -0.2, eyeScaleY: 0.92, eyeOpen: 1, mouthMode: 'flat', headTilt: 0.08, armPose: 'chin', bounce: 0.04 },
+  confused: { browY: 0.03, browTilt: 0.34, eyeScaleY: 0.95, eyeOpen: 1, mouthMode: 'frown', headTilt: 0.16, armPose: 'rest', bounce: 0.04 },
+  concerned: { browY: 0.02, browTilt: -0.32, eyeScaleY: 0.9, eyeOpen: 1, mouthMode: 'frown', headTilt: -0.12, armPose: 'tuck', bounce: 0.03 },
+  understanding: { browY: 0.02, browTilt: -0.12, eyeScaleY: 0.72, eyeOpen: 1, mouthMode: 'smile', headTilt: 0.05, armPose: 'rest', bounce: 0.05 },
+  happy: { browY: 0.035, browTilt: 0.05, eyeScaleY: 1, eyeOpen: 0.2, mouthMode: 'smile', headTilt: 0.04, armPose: 'rest', bounce: 0.08 },
+  confident: { browY: 0.01, browTilt: -0.28, eyeScaleY: 0.92, eyeOpen: 1, mouthMode: 'smirk', headTilt: -0.04, armPose: 'hips', bounce: 0.06 },
+  excited: { browY: 0.055, browTilt: 0.1, eyeScaleY: 1.15, eyeOpen: 0.2, mouthMode: 'openSmile', headTilt: 0.05, armPose: 'raise', bounce: 0.14 },
+  proud: { browY: 0.05, browTilt: 0.08, eyeScaleY: 1.1, eyeOpen: 0.2, mouthMode: 'openSmile', headTilt: -0.04, armPose: 'raise', bounce: 0.11 },
+  celebrating: { browY: 0.055, browTilt: 0.1, eyeScaleY: 1.15, eyeOpen: 0.2, mouthMode: 'openSmile', headTilt: 0.05, armPose: 'raise', bounce: 0.14 },
+  guiding: { browY: 0.03, browTilt: 0.1, eyeScaleY: 1.05, eyeOpen: 1, mouthMode: 'smile', headTilt: 0.08, armPose: 'rest', bounce: 0.06 },
+  error: { browY: -0.02, browTilt: -0.35, eyeScaleY: 0.85, eyeOpen: 1, mouthMode: 'frown', headTilt: -0.15, armPose: 'tuck', bounce: 0.03 },
 }
 
 export default function Kyra3D({
@@ -428,13 +427,34 @@ export default function Kyra3D({
         }
       }
 
-      // Expressive mouth & gestures
-      mouth.scale.x += (Math.max(0.55, Math.abs(emo.mouthCurve)) - mouth.scale.x) * 0.12
-      mouth.scale.y += ((emo.mouthCurve < 0 ? -0.8 : 1) - mouth.scale.y) * 0.12
-      rightArmGroup.rotation.z = isHappy
-        ? -0.28 + Math.sin(t * 5.0) * 0.34
-        : -0.28 + Math.sin(t * 1.6) * 0.06
-      leftArmGroup.rotation.z = 0.28 - Math.sin(t * 1.6) * 0.06
+      // Expressive mouth & body arm poses matching emotion reference sheet
+      const mouthScaleX = emo.mouthMode === 'openSmile' ? 1.25 : emo.mouthMode === 'flat' ? 0.65 : 1.0
+      const mouthScaleY = emo.mouthMode === 'openSmile' ? 1.55 : emo.mouthMode === 'flat' ? 0.22 : 1.0
+      const mouthRotZ = emo.mouthMode === 'frown' ? 0 : emo.mouthMode === 'smirk' ? Math.PI + 0.18 : Math.PI
+      mouth.scale.x += (mouthScaleX - mouth.scale.x) * 0.14
+      mouth.scale.y += (mouthScaleY - mouth.scale.y) * 0.14
+      mouth.rotation.z += (mouthRotZ - mouth.rotation.z) * 0.14
+
+      const targetRightZ =
+        emo.armPose === 'raise'
+          ? -1.15 + Math.sin(t * 5.0) * 0.18
+          : emo.armPose === 'chin'
+            ? -1.65
+            : emo.armPose === 'hips'
+              ? -0.68
+              : emo.armPose === 'tuck'
+                ? -0.12
+                : -0.28 + Math.sin(t * 1.6) * 0.05
+      const targetLeftZ =
+        emo.armPose === 'raise'
+          ? 1.15 - Math.sin(t * 5.0) * 0.18
+          : emo.armPose === 'hips'
+            ? 0.68
+            : emo.armPose === 'tuck'
+              ? 0.12
+              : 0.28 - Math.sin(t * 1.6) * 0.05
+      rightArmGroup.rotation.z += (targetRightZ - rightArmGroup.rotation.z) * 0.12
+      leftArmGroup.rotation.z += (targetLeftZ - leftArmGroup.rotation.z) * 0.12
 
       matGold.emissiveIntensity = isBusy ? 0.65 + Math.sin(t * 6) * 0.35 : 0.35
       matEye.color.setHex(st === 'error' ? 0xc8a24a : 0xf4ecdd)
@@ -481,7 +501,16 @@ export default function Kyra3D({
   }
 
   if (animationsPaused || webglFailed) {
-    return <Mascot state={state} size={size * 0.75} trackCursor={trackCursor} message={message} className={className} />
+    return (
+      <div
+        role="img"
+        aria-label={`Kyra 3D AI companion (${state})`}
+        style={{ width: size, height: size }}
+        className={`flex flex-col items-center justify-center rounded-2xl border border-[#3E695B]/40 bg-[#1B4338]/80 text-center text-xs font-bold text-[#F4ECDD] ${className}`}
+      >
+        <span>Kyra</span>
+      </div>
+    )
   }
 
   return (
