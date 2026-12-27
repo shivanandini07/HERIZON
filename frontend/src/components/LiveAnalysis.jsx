@@ -109,10 +109,10 @@ export default function LiveAnalysis() {
       <div className="grid gap-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         <div>
           <p className="text-xs uppercase tracking-[0.28em] text-gold">Run it on a real request</p>
-          <h2 className="mt-4 font-display text-4xl leading-[1.05] text-ivory md:text-5xl">
+          <h2 className="mt-4 font-display text-4xl leading-[1.05] text-text-main md:text-5xl">
             Paste a messy client message. <span className="text-gold">Watch it resolve.</span>
           </h2>
-          <p className="mt-5 max-w-md text-base leading-relaxed text-ivory/70">
+          <p className="mt-5 max-w-md text-base leading-relaxed text-text-muted">
             Kyra sends your text to the live analysis engine. Every card, quote and question on the right comes from
             that response.
           </p>
@@ -126,7 +126,7 @@ export default function LiveAnalysis() {
               rows={7}
               maxLength={40000}
               placeholder="Paste a client request, chat message or email…"
-              className="w-full resize-y rounded-2xl border border-ivory/15 bg-black/20 p-5 text-base leading-relaxed text-ivory placeholder:text-ivory/35 focus:border-gold/60 focus:outline-none"
+              className="br-input w-full resize-y rounded-2xl p-5 text-base leading-relaxed placeholder:text-text-muted/60"
             />
             <div className="mt-4 flex flex-wrap items-center gap-3">
               <button
@@ -139,7 +139,7 @@ export default function LiveAnalysis() {
               <button
                 type="button"
                 onClick={() => setText(EXAMPLE)}
-                className="rounded-full border border-ivory/20 px-5 py-3 text-sm text-ivory/75 transition hover:border-gold/50 hover:text-ivory"
+                className="rounded-full border border-emerald-primary/35 bg-surface/70 px-5 py-3 text-sm font-semibold text-text-main transition hover:border-gold hover:text-gold"
               >
                 Use an example
               </button>
@@ -165,7 +165,7 @@ export default function LiveAnalysis() {
               state={status === 'loading' ? 'analysing' : status === 'done' ? 'happy' : status === 'error' ? 'confused' : 'idle'}
               trackCursor={false}
             />
-            <p className="text-sm text-ivory/65" aria-live="polite">
+            <p className="text-sm text-text-muted" aria-live="polite">
               {status === 'idle' && 'Kyra is ready when you are.'}
               {status === 'loading' && 'Kyra is reading every sentence and checking each claim against your text.'}
               {status === 'error' && 'Kyra could not complete that analysis. Nothing was saved as a result.'}
@@ -176,34 +176,34 @@ export default function LiveAnalysis() {
 
         <div className="relative min-h-[28rem]">
           {status === 'idle' && (
-            <div className="flex h-full min-h-[28rem] items-center justify-center rounded-3xl border border-dashed border-ivory/15 p-10 text-center text-ivory/45">
+            <div className="flex h-full min-h-[28rem] items-center justify-center rounded-3xl border border-dashed border-emerald-primary/30 bg-surface/40 p-10 text-center text-text-muted">
               Results appear here, drawn from the analysis response.
             </div>
           )}
 
           {status === 'loading' && (
-            <div className="relative flex h-full min-h-[28rem] flex-col justify-between overflow-hidden rounded-3xl border border-ivory/15 bg-black/20 p-8">
+            <div className="glass-panel relative flex h-full min-h-[28rem] flex-col justify-between overflow-hidden rounded-3xl p-8">
               <div className="space-y-3">
                 {[0, 1, 2].map((i) => (
-                  <div key={i} className="h-3 w-full animate-pulse rounded bg-ivory/10" style={{ width: `${92 - i * 14}%` }} />
+                  <div key={i} className="h-3 w-full animate-pulse rounded bg-emerald-primary/20" style={{ width: `${92 - i * 14}%` }} />
                 ))}
               </div>
               <div ref={scanRef} className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-transparent via-gold/25 to-transparent" />
-              <p className="text-sm text-ivory/55">Classifying requirements…</p>
+              <p className="text-sm text-text-muted">Classifying requirements…</p>
             </div>
           )}
 
           {status === 'done' && result && (
             <div className="space-y-8">
-              <div className="rounded-3xl border border-ivory/15 bg-black/20 p-7">
-                <p className="text-xs uppercase tracking-[0.24em] text-ivory/50">Source, with evidence highlighted</p>
-                <p className="mt-4 whitespace-pre-wrap text-lg leading-relaxed text-ivory/85">
+              <div className="glass-panel rounded-3xl p-7">
+                <p className="text-xs font-bold uppercase tracking-[0.24em] text-text-muted">Source, with evidence highlighted</p>
+                <p className="mt-4 whitespace-pre-wrap text-lg leading-relaxed text-text-main">
                   {segments.map((seg, i) =>
                     seg.quote ? (
                       <mark
                         key={i}
                         data-highlight
-                        className="rounded px-1 text-ivory"
+                        className="rounded px-1 text-text-main"
                         style={{
                           backgroundColor: 'transparent',
                           backgroundImage: 'linear-gradient(rgba(176,138,79,0.45), rgba(176,138,79,0.45))',
@@ -224,14 +224,14 @@ export default function LiveAnalysis() {
                 {COLUMNS.map((col) => {
                   const items = grouped[col.key]
                   return (
-                    <div key={col.key} data-col className={`rounded-2xl border ${TONE[col.tone].ring} bg-black/15 p-5`}>
+                    <div key={col.key} data-col className={`card-editorial rounded-2xl border ${TONE[col.tone].ring} p-5`}>
                       <div className="flex items-baseline justify-between">
                         <p className={`text-xs font-semibold uppercase tracking-[0.2em] ${TONE[col.tone].label}`}>{col.key}</p>
-                        <span data-count data-target={items.length} className="font-display text-3xl text-ivory">{items.length}</span>
+                        <span data-count data-target={items.length} className="font-display text-3xl text-text-main">{items.length}</span>
                       </div>
-                      <p className="mt-1 text-xs text-ivory/50">{col.hint}</p>
+                      <p className="mt-1 text-xs text-text-muted">{col.hint}</p>
                       <ul className="mt-4 space-y-3">
-                        {items.length === 0 && <li className="text-sm text-ivory/40">None identified.</li>}
+                        {items.length === 0 && <li className="text-sm text-text-muted">None identified.</li>}
                         {items.map((r) => {
                           const open = activeId === r.id
                           return (
@@ -240,12 +240,12 @@ export default function LiveAnalysis() {
                                 type="button"
                                 onClick={() => setActiveId(open ? null : r.id)}
                                 aria-expanded={open}
-                                className="w-full text-left text-sm leading-snug text-ivory/90 hover:text-ivory"
+                                className="w-full text-left text-sm leading-snug text-text-main hover:text-gold"
                               >
                                 {r.description}
                               </button>
                               {open && (
-                                <div className="mt-2 space-y-2 border-l border-gold/40 pl-3 text-xs leading-relaxed text-ivory/65">
+                                <div className="mt-2 space-y-2 border-l border-gold/40 pl-3 text-xs leading-relaxed text-text-muted">
                                   {r.evidence && <p className="italic">“{r.evidence}”</p>}
                                   <p>{r.explanation}</p>
                                 </div>
@@ -261,12 +261,12 @@ export default function LiveAnalysis() {
 
               {questions.length > 0 && (
                 <div>
-                  <p className="text-xs uppercase tracking-[0.24em] text-gold">Clarification questions for the client</p>
+                  <p className="text-xs font-bold uppercase tracking-[0.24em] text-gold">Clarification questions for the client</p>
                   <ol className="mt-4 space-y-3">
                     {questions.map((q, i) => (
-                      <li key={q.id ?? i} data-question className="rounded-2xl border border-ivory/12 bg-black/15 p-5">
-                        <p className="text-base text-ivory">{q.question_text}</p>
-                        <p className="mt-2 text-xs text-ivory/50">
+                      <li key={q.id ?? i} data-question className="card-editorial rounded-2xl p-5">
+                        <p className="text-base font-medium text-text-main">{q.question_text}</p>
+                        <p className="mt-2 text-xs text-text-muted">
                           {q.category} · {q.priority} priority
                         </p>
                       </li>
@@ -276,13 +276,13 @@ export default function LiveAnalysis() {
               )}
 
               {brief && (
-                <div className="rounded-3xl border border-gold/30 bg-black/20 p-7" data-question>
-                  <p className="text-xs uppercase tracking-[0.24em] text-gold">Generated brief</p>
-                  <h3 className="mt-3 font-display text-2xl text-ivory">{brief.project_title}</h3>
-                  <p className="mt-3 text-sm leading-relaxed text-ivory/75">{brief.project_overview}</p>
+                <div className="glass-panel rounded-3xl border border-gold/35 p-7" data-question>
+                  <p className="text-xs font-bold uppercase tracking-[0.24em] text-gold">Generated brief</p>
+                  <h3 className="mt-3 font-display text-2xl font-bold text-text-main">{brief.project_title}</h3>
+                  <p className="mt-3 text-sm leading-relaxed text-text-muted">{brief.project_overview}</p>
                   {brief.project_readiness_summary && (
-                    <p className="mt-4 text-sm text-ivory/60">
-                      <span className="text-gold">Readiness: </span>
+                    <p className="mt-4 text-sm text-text-muted">
+                      <span className="font-semibold text-gold">Readiness: </span>
                       {brief.project_readiness_summary}
                     </p>
                   )}
