@@ -61,104 +61,112 @@ export default function OpeningCinematic() {
       })
 
       if (introOverlayRef.current && introActive) {
-        // Exact 8-step Casa di Solare-inspired Intro Sequence:
-        // 1-2. Monumental curved forest-green door opens with #C8A24A gold illumination
-        // 3. Camera travels through the opening
-        // 4-6. Golden particles gather, Kyra's 3D components assemble, eyes illuminate
-        // 7-8. Timed introduction & seamless reveal of homepage
-        tl.fromTo(
-          '.intro-door-arch',
-          { scale: 0.92, opacity: 0 },
-          { scale: 1, opacity: 1, duration: 0.9 }
-        )
-          .to('.intro-door-left', { xPercent: -102, rotateY: -22, duration: 1.5, ease: 'expo.inOut' }, 0.7)
-          .to('.intro-door-right', { xPercent: 102, rotateY: 22, duration: 1.5, ease: 'expo.inOut' }, 0.7)
-          .fromTo('.intro-door-arch', { scale: 1 }, { scale: 2.3, opacity: 0, duration: 1.4, ease: 'expo.in' }, 1.2)
+        // Stage A -> B -> C -> D: Closed Door -> Perspective Split -> Camera Entrance -> Kyra Assembly Handoff
+        tl.set('.intro-kyra, .intro-letter, .intro-tagline', { opacity: 0 })
+          .fromTo('.intro-door-arch', { opacity: 1, scale: 1 }, { opacity: 1, scale: 1, duration: 0.45 })
+          .to('.intro-door-left', { xPercent: -105, rotateY: -38, duration: 1.65, ease: 'power3.inOut' }, 0.45)
+          .to('.intro-door-right', { xPercent: 105, rotateY: 38, duration: 1.65, ease: 'power3.inOut' }, 0.45)
+          .to('.intro-door-glow', { opacity: 0.75, scale: 1.15, duration: 1.4, ease: 'power2.out' }, 0.65)
+          .to('.intro-door-arch', { scale: 2.8, opacity: 0, duration: 1.5, ease: 'power2.inOut' }, 1.25)
           .fromTo(
             '.intro-kyra',
-            { opacity: 0, scale: 0.75, y: 24 },
-            { opacity: 1, scale: 1, y: 0, duration: 1.4 },
-            1.4
+            { opacity: 0, scale: 0.85, y: 18 },
+            { opacity: 1, scale: 1, y: 0, duration: 1.35, ease: 'power3.out' },
+            1.65
           )
           .fromTo(
             '.intro-letter',
-            { yPercent: 120, opacity: 0, letterSpacing: '0.5em' },
-            { yPercent: 0, opacity: 1, letterSpacing: '0.28em', duration: 1.0, stagger: 0.055 },
-            2.4
+            { yPercent: 110, opacity: 0, fontWeight: 400, letterSpacing: '0.48em' },
+            { yPercent: 0, opacity: 1, fontWeight: 700, letterSpacing: '0.28em', duration: 1.1, stagger: 0.055 },
+            2.65
           )
           .fromTo(
             '.intro-tagline',
             { opacity: 0, y: 12 },
-            { opacity: 1, y: 0, duration: 0.8 },
-            3.1
+            { opacity: 1, y: 0, duration: 0.85 },
+            3.35
           )
           .to(
             introOverlayRef.current,
             {
-              clipPath: 'circle(0% at 50% 50%)',
               opacity: 0,
-              duration: 1.15,
-              ease: 'expo.inOut',
+              pointerEvents: 'none',
+              duration: 1.0,
+              ease: 'power2.inOut',
             },
-            4.5
+            4.55
           )
       }
 
-      // Main Hero Stage Choreography
-      const heroStart = introOverlayRef.current && introActive ? 5.05 : 0.1
+      // Stage 3: Coordinated Hero Reveal (Kyra -> Headline weight/scale -> Subcopy -> CTA)
+      const heroStart = introOverlayRef.current && introActive ? 4.85 : 0.1
       tl.fromTo(
         portalRef.current,
-        { clipPath: 'circle(16% at 50% 44%)', scale: 0.93, opacity: 0.5 },
-        { clipPath: 'circle(95% at 50% 50%)', scale: 1, opacity: 1, duration: 1.5 },
+        { scale: 0.96, opacity: 0.4 },
+        { scale: 1, opacity: 1, duration: 1.2 },
         heroStart
       )
         .fromTo(
           kyraWrapRef.current,
-          { opacity: 0, y: 30, scale: 0.88 },
-          { opacity: 1, y: 0, scale: 1, duration: 1.2 },
-          heroStart + 0.15
+          { opacity: 0, y: 24, scale: 0.9 },
+          { opacity: 1, y: 0, scale: 1, duration: 1.1 },
+          heroStart + 0.1
         )
         .fromTo(
           '.brand-letter',
-          { yPercent: 115, rotateX: -55, opacity: 0 },
-          { yPercent: 0, rotateX: 0, opacity: 1, duration: 0.9, stagger: 0.045 },
+          { yPercent: 100, opacity: 0, fontWeight: 300 },
+          { yPercent: 0, opacity: 1, fontWeight: 700, duration: 0.85, stagger: 0.04 },
           heroStart + 0.2
         )
         .fromTo(
           paperLeftRef.current,
-          { opacity: 0, x: 48, rotate: 6 },
-          { opacity: 1, x: 0, rotate: -2, duration: 1.1 },
+          { opacity: 0, x: 40, rotate: 4 },
+          { opacity: 1, x: 0, rotate: -2, duration: 1.0 },
           heroStart + 0.35
         )
         .fromTo(
           paperRightRef.current,
-          { opacity: 0, x: -48, rotate: -6 },
-          { opacity: 1, x: 0, rotate: 2, duration: 1.1 },
-          heroStart + 0.45
+          { opacity: 0, x: -40, rotate: -4 },
+          { opacity: 1, x: 0, rotate: 2, duration: 1.0 },
+          heroStart + 0.42
         )
         .fromTo(
           '.opening-headline',
-          { opacity: 0, y: 24, filter: 'blur(6px)' },
-          { opacity: 1, y: 0, filter: 'blur(0px)', duration: 1.0 },
+          { opacity: 0, y: 26, scale: 0.96, fontWeight: 500 },
+          { opacity: 1, y: 0, scale: 1, fontWeight: 700, duration: 1.0 },
           heroStart + 0.55
         )
         .fromTo(
           '.opening-subcopy',
           { opacity: 0, y: 16 },
-          { opacity: 1, y: 0, duration: 0.9 },
-          heroStart + 0.75
+          { opacity: 1, y: 0, duration: 0.85 },
+          heroStart + 0.78
         )
         .fromTo(
           '.opening-actions',
-          { opacity: 0, y: 16 },
+          { opacity: 0, y: 14 },
           { opacity: 1, y: 0, duration: 0.8 },
-          heroStart + 0.9
+          heroStart + 0.95
         )
 
-      // Scroll-controlled depth & parallax
+      // Stage 4: Home -> Explore (Casa di Solare oversized letterform sweep & mask transition, reversible)
+      gsap.to('.hero-letter-mask', {
+        scale: 2.2,
+        xPercent: -18,
+        opacity: 0.15,
+        letterSpacing: '0.6em',
+        ease: 'none',
+        scrollTrigger: {
+          trigger: sectionRef.current,
+          start: 'top top',
+          end: 'bottom top',
+          scrub: 0.7,
+        },
+      })
+
       gsap.to(portalRef.current, {
-        scale: 0.92,
-        y: -52,
+        scale: 0.94,
+        y: -44,
         ease: 'none',
         scrollTrigger: {
           trigger: sectionRef.current,
@@ -221,26 +229,26 @@ export default function OpeningCinematic() {
       ref={sectionRef}
       className="relative flex min-h-screen flex-col items-center justify-center overflow-x-clip px-5 pb-14 pt-8"
     >
-      {/* Full-Screen Cinematic Opening: Curved Forest-Green Architectural Door -> Kyra Assembly */}
+      {/* Full-Screen Cinematic Opening: Closed Door -> Perspective Split -> Camera Entrance -> Kyra Assembly */}
       <AnimatePresence>
         {introActive && (
           <div
             ref={introOverlayRef}
-            style={{ clipPath: 'circle(100% at 50% 50%)', perspective: 1400 }}
-            className="fixed inset-0 z-50 flex flex-col items-center justify-center overflow-hidden bg-gradient-to-b from-[#1B4338] to-[#3E695B] px-6 text-center text-[#F4ECDD]"
+            style={{ perspective: 1400 }}
+            className="fixed inset-0 z-50 flex flex-col items-center justify-center overflow-hidden bg-[#102F27]/95 px-6 text-center text-[#F4ECDD]"
           >
-            {/* Golden Illumination Behind Architectural Door */}
+            {/* Golden Illumination Revealed as Doors Part */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute h-[460px] w-[460px] rounded-full opacity-40 blur-3xl"
+              className="intro-door-glow pointer-events-none absolute h-[480px] w-[480px] rounded-full opacity-15 blur-3xl"
               style={{ background: 'radial-gradient(circle, #C8A24A 0%, #3E695B 55%, transparent 78%)' }}
             />
 
-            {/* Monumental Curved Architectural Door Panels */}
-            <div className="intro-door-arch pointer-events-none absolute inset-0 flex items-center justify-center">
-              <div className="relative flex h-[78vh] w-[min(86vw,540px)] overflow-hidden rounded-t-[280px] border-2 border-[#C8A24A]/65 shadow-[0_0_80px_rgba(200,162,74,0.28)]">
-                <div className="intro-door-left h-full w-1/2 border-r border-[#C8A24A]/55 bg-[#1B4338]" />
-                <div className="intro-door-right h-full w-1/2 border-l border-[#C8A24A]/55 bg-[#1B4338]" />
+            {/* Monumental Curved Architectural Door Panels (Closed -> Parting with 3D Perspective) */}
+            <div className="intro-door-arch pointer-events-none absolute inset-0 flex items-center justify-center" style={{ perspective: 1200 }}>
+              <div className="relative flex h-[80vh] w-[min(88vw,560px)] overflow-hidden rounded-t-[280px] border-2 border-[#C8A24A]/65 shadow-[0_0_80px_rgba(200,162,74,0.28)]">
+                <div className="intro-door-left h-full w-1/2 origin-left border-r border-[#C8A24A]/55 bg-[#1B4338]" />
+                <div className="intro-door-right h-full w-1/2 origin-right border-l border-[#C8A24A]/55 bg-[#1B4338]" />
               </div>
             </div>
 
@@ -283,7 +291,7 @@ export default function OpeningCinematic() {
         className="glass-panel relative z-10 mx-auto flex w-full max-w-5xl flex-col items-center rounded-[44px] border-gold/35 px-6 py-10 text-center shadow-2xl md:px-14 md:py-12"
       >
         <div
-          className="flex flex-wrap items-center justify-center gap-1.5 font-display text-xs font-bold tracking-[0.28em] text-gold sm:text-sm"
+          className="hero-letter-mask flex flex-wrap items-center justify-center gap-1.5 font-display text-xs font-bold tracking-[0.28em] text-gold sm:text-sm"
           style={{ perspective: 600 }}
           aria-label="BRIEFREADY"
         >

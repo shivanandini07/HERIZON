@@ -173,7 +173,20 @@ export default function Landing() {
         }
       )
 
-      // 2. Example Transformation (Reversible fragment convergence)
+      // 2. Explore -> Product Story (Variable typography weight & scale transition)
+      gsap.fromTo(
+        '.story-heading-morph',
+        { scale: 0.92, letterSpacing: '0.08em', fontWeight: 500 },
+        {
+          scale: 1,
+          letterSpacing: '-0.02em',
+          fontWeight: 700,
+          ease: 'power2.out',
+          scrollTrigger: { trigger: '#scroll-story', start: 'top 88%', end: 'top 40%', scrub: 0.7 },
+        }
+      )
+
+      // 3. Example Transformation (Reversible road convergence)
       gsap.fromTo(
         '.transition-transform',
         { x: -36, scale: 0.96, opacity: 0.3 },
@@ -186,7 +199,7 @@ export default function Landing() {
         }
       )
 
-      // 3. Capabilities (Reversible architectural reveal)
+      // 4. Capabilities (Casa di Solare variable typography + architectural reveal)
       gsap.fromTo(
         '.transition-capabilities',
         { y: 48, scale: 0.96, opacity: 0.3 },
@@ -198,8 +211,18 @@ export default function Landing() {
           scrollTrigger: { trigger: '.transition-capabilities', start: 'top 92%', end: 'top 44%', scrub: 0.7 },
         }
       )
+      gsap.fromTo(
+        '.capabilities-heading-morph',
+        { fontWeight: 400, scale: 0.94 },
+        {
+          fontWeight: 700,
+          scale: 1,
+          ease: 'power2.out',
+          scrollTrigger: { trigger: '#features', start: 'top 86%', end: 'top 48%', scrub: 0.7 },
+        }
+      )
 
-      // 4. Chapter 06 Final Brief (Reversible fragment assembly)
+      // 5. Chapter 06 Final Brief (Reversible document unfolding reveal)
       gsap.fromTo(
         '.transition-final',
         { scale: 0.93, y: 44, opacity: 0.3 },
@@ -209,6 +232,18 @@ export default function Landing() {
           opacity: 1,
           ease: 'power2.out',
           scrollTrigger: { trigger: '.transition-final', start: 'top 92%', end: 'top 48%', scrub: 0.7 },
+        }
+      )
+
+      // 6. Final Brief -> Footer progressive reveal
+      gsap.fromTo(
+        '.site-footer-reveal',
+        { y: 24, opacity: 0.45 },
+        {
+          y: 0,
+          opacity: 1,
+          ease: 'power2.out',
+          scrollTrigger: { trigger: '.site-footer-reveal', start: 'top 96%', end: 'top 76%', scrub: 0.6 },
         }
       )
 
@@ -273,7 +308,7 @@ export default function Landing() {
         <section id="features" className="transition-capabilities mx-auto max-w-7xl px-5 py-16">
           <div className="mb-10 max-w-2xl">
             <p className="text-xs font-bold uppercase tracking-wider text-gold">Capabilities</p>
-            <h2 className="mt-2 font-display text-3xl font-bold text-text-main md:text-4xl">
+            <h2 className="capabilities-heading-morph mt-2 font-display text-3xl font-bold text-text-main md:text-4xl">
               Built for Real Requirements Engineering
             </h2>
           </div>
@@ -299,18 +334,31 @@ export default function Landing() {
           </div>
         </section>
 
-        {/* Chapter 6: Final Brief — Fragment Assembly */}
+        {/* Chapter 06: Final Brief — Document Unfolding Reveal */}
         <section id="about" className="transition-final mx-auto max-w-7xl px-5 py-16">
-          <div className="glass-panel grid items-center gap-8 rounded-3xl p-8 md:grid-cols-12 md:p-12">
+          <div className="glass-panel grid items-center gap-8 rounded-3xl border border-gold/30 p-8 md:grid-cols-12 md:p-12">
             <div className="md:col-span-8">
               <p className="text-xs font-bold uppercase tracking-wider text-gold">Chapter 06 • Final Brief</p>
               <h2 className="mt-2 font-display text-3xl font-bold text-text-main">
                 Stop Guessing What the Client Meant.
               </h2>
               <p className="mt-3 max-w-2xl text-base leading-relaxed text-text-muted">
-                Designed for freelancers, software developers, UI/UX designers, startup founders, agencies, project
-                managers, and student teams who receive unstructured requests and want alignment before writing code.
+                Every verified brief organises Confirmed Requirements, Unclear Information, Missing Details, and
+                Clarification Questions before development begins.
               </p>
+              <div className="mt-5 grid gap-2.5 sm:grid-cols-4">
+                {[
+                  ['Confirmed', 'Quote-backed scope'],
+                  ['Unclear', 'Needs metrics'],
+                  ['Missing', 'To be confirmed'],
+                  ['Questions', 'Client clarifications'],
+                ].map(([label, desc]) => (
+                  <div key={label} className="rounded-xl border border-emerald-primary/30 bg-bg-secondary/70 p-2.5 text-xs">
+                    <p className="font-bold text-emerald-accent">{label}</p>
+                    <p className="mt-0.5 text-text-muted">{desc}</p>
+                  </div>
+                ))}
+              </div>
             </div>
             <div className="flex md:col-span-4 md:justify-end">
               <MagneticButton to="/app" className={ctaPrimary}>

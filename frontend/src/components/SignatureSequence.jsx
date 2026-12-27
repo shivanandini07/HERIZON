@@ -1,181 +1,232 @@
-import { useEffect, useState } from 'react'
-import { motion, AnimatePresence } from 'motion/react'
-import { CheckCircle2, AlertTriangle, HelpCircle, FileText, ArrowRight } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import gsap from 'gsap'
+import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import { CheckCircle2, AlertTriangle, HelpCircle, FileText, Puzzle, ArrowRight } from 'lucide-react'
 import Mascot from './Mascot'
 import { useTheme } from '../context/ThemeContext'
 
-const STAGES = [
-  { id: 'vague', label: '1. Vague Client Request', mascot: 'curious', msg: 'Even a rough idea is a great starting point!' },
-  { id: 'analyze', label: '2. AI Extraction & Evidence Check', mascot: 'analysing', msg: 'Checking every phrase against exact client quotes...' },
-  { id: 'classify', label: '3. Confirmed / Unclear / Missing', mascot: 'guiding', msg: 'I found a few things we should clarify first.' },
-  { id: 'brief', label: '4. Structured Brief Ready', mascot: 'celebrating', msg: 'Your brief is ready! Let’s review it together.' },
+gsap.registerPlugin(ScrollTrigger)
+
+/**
+ * BeachHack "The road to the beach" inspired 6-milestone journey:
+ * 1. Raw vague project request
+ * 2. Kyra analyses the message
+ * 3. Confirmed requirements
+ * 4. Unclear requirements
+ * 5. Missing details
+ * 6. Completed structured brief
+ * Includes interactive "Tap to fit together" requirement fragment assembly.
+ */
+const MILESTONES = [
+  {
+    num: '01',
+    title: 'Raw Vague Project Request',
+    kyra: 'listening',
+    msg: 'Listening closely to the unstructured client message...',
+    badge: 'Milestone 01 • Input',
+    summary: '“I need a modern e-commerce website ready in one month. Not sure about payments.”',
+    fragment: 'Client Goal: Online Storefront',
+  },
+  {
+    num: '02',
+    title: 'Kyra Analyses the Message',
+    kyra: 'thinking',
+    msg: 'Checking every sentence against verbatim client quotes.',
+    badge: 'Milestone 02 • Analysis',
+    summary: 'Extracts claims, separates facts from subjective wording, and detects gaps.',
+    fragment: 'Evidence Check: 100% Grounded',
+  },
+  {
+    num: '03',
+    title: 'Confirmed Requirements',
+    kyra: 'understanding',
+    msg: 'Product browsing on mobile & 1-month timeline are explicitly confirmed.',
+    badge: 'Milestone 03 • Confirmed',
+    summary: 'Product catalog browsing, mobile responsiveness, and 30-day delivery target.',
+    fragment: 'Confirmed: Mobile Catalog + 1 Mo',
+  },
+  {
+    num: '04',
+    title: 'Unclear Requirements',
+    kyra: 'confused',
+    msg: '“Modern” aesthetic is subjective—flagging for client clarification.',
+    badge: 'Milestone 04 • Unclear',
+    summary: 'Subjective terms like “modern” are marked Unclear until measurable criteria are set.',
+    fragment: 'Unclear: Visual Style Reference',
+  },
+  {
+    num: '05',
+    title: 'Missing Details',
+    kyra: 'concerned',
+    msg: 'Payment gateway is undecided—kept explicitly “To be confirmed”.',
+    badge: 'Milestone 05 • Missing',
+    summary: 'Critical decisions the client has not made yet are surfaced as targeted questions.',
+    fragment: 'Missing: Payment Gateway (TBC)',
+  },
+  {
+    num: '06',
+    title: 'Completed Structured Brief',
+    kyra: 'happy',
+    msg: 'All fragments fitted together into a development-ready brief!',
+    badge: 'Milestone 06 • Destination',
+    summary: 'Verified brief ready to feed into the How It Works stack and export.',
+    fragment: 'Ready Brief: Verified & Exportable',
+  },
 ]
 
 export default function SignatureSequence() {
-  const [step, setStep] = useState(0)
-  const [paused, setPaused] = useState(false)
+  const wrapRef = useRef(null)
+  const [active, setActive] = useState(0)
+  const [fitted, setFitted] = useState(() => new Set([0, 1]))
   const { animationsPaused } = useTheme()
 
   useEffect(() => {
-    if (paused || animationsPaused) return
-    const timer = setInterval(() => {
-      setStep((s) => (s + 1) % STAGES.length)
-    }, 3600)
-    return () => clearInterval(timer)
-  }, [paused, animationsPaused])
+    if (animationsPaused) return
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+    const el = wrapRef.current
+    if (!el) return
 
-  const current = STAGES[step]
+    const ctx = gsap.context(() => {
+      ScrollTrigger.create({
+        trigger: el,
+        start: 'top 75%',
+        end: 'bottom 35%',
+        scrub: 0.6,
+        onUpdate: (self) => {
+          const idx = Math.min(MILESTONES.length - 1, Math.floor(self.progress * MILESTONES.length))
+          setActive(idx)
+        },
+      })
+    }, wrapRef)
+
+    return () => ctx.revert()
+  }, [animationsPaused])
+
+  const current = MILESTONES[active]
+  const allFitted = fitted.size === MILESTONES.length
+
+  function toggleFit(idx) {
+    setActive(idx)
+    setFitted((prev) => {
+      const next = new Set(prev)
+      if (next.has(idx)) next.delete(idx)
+      else next.add(idx)
+      return next
+    })
+  }
 
   return (
-    <div
-      className="glass-panel relative overflow-hidden rounded-3xl p-6 md:p-8"
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
-    >
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <span className="inline-flex items-center gap-2 rounded-full bg-emerald-primary/15 px-3 py-1 text-xs font-bold uppercase tracking-wider text-emerald-accent">
-          Example Transformation
-        </span>
-        <div className="flex flex-wrap gap-1.5">
-          {STAGES.map((st, idx) => (
-            <button
-              key={st.id}
-              type="button"
-              onClick={() => setStep(idx)}
-              className={`rounded-full px-3 py-1 text-xs font-bold transition-all ${
-                step === idx
-                  ? 'bg-emerald-primary text-bg shadow-sm'
-                  : 'bg-surface-elevated text-text-muted hover:text-text-main'
-              }`}
-            >
-              {idx + 1}
-            </button>
-          ))}
+    <div className="glass-panel relative overflow-hidden rounded-3xl border border-gold/30 p-6 md:p-8" ref={wrapRef}>
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <span className="inline-flex items-center gap-2 rounded-full bg-emerald-primary/20 px-3 py-1 text-xs font-bold uppercase tracking-wider text-emerald-accent">
+            Example Transformation • The Road to Clarity
+          </span>
+          <h3 className="mt-2 font-display text-2xl font-bold text-text-main md:text-3xl">
+            From Raw Message to Ready Brief
+          </h3>
+        </div>
+        <button
+          type="button"
+          onClick={() => setFitted(allFitted ? new Set([0]) : new Set(MILESTONES.map((_, i) => i)))}
+          className="inline-flex items-center gap-1.5 rounded-full border border-gold/45 bg-surface px-4 py-2 text-xs font-bold text-gold transition hover:bg-gold/15"
+        >
+          <Puzzle className="h-3.5 w-3.5" />
+          {allFitted ? 'Reset Fragments' : 'Tap to Fit All Together'}
+        </button>
+      </div>
+
+      {/* Connected Road Track & Numbered Milestones */}
+      <div className="relative mb-7">
+        <div className="mb-2 h-2 w-full overflow-hidden rounded-full bg-surface-elevated">
+          <div
+            className="h-full rounded-full bg-gradient-to-r from-emerald-primary via-emerald-accent to-gold transition-all duration-500"
+            style={{ width: `${((active + 1) / MILESTONES.length) * 100}%` }}
+          />
+        </div>
+        <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+          {MILESTONES.map((m, idx) => {
+            const isCurrent = idx === active
+            const isFitted = fitted.has(idx)
+            return (
+              <button
+                key={m.num}
+                type="button"
+                onClick={() => toggleFit(idx)}
+                className={`rounded-xl border px-2.5 py-2 text-left transition-all ${
+                  isCurrent
+                    ? 'border-gold bg-emerald-primary/25 text-text-main shadow-sm'
+                    : isFitted
+                      ? 'border-emerald-primary/45 bg-surface/80 text-emerald-accent'
+                      : 'border-gold/15 bg-bg-secondary/50 text-text-muted hover:border-gold/40'
+                }`}
+              >
+                <div className="flex items-center justify-between font-mono text-[11px] font-bold">
+                  <span>{m.num}</span>
+                  <span>{isFitted ? '✓' : '+'}</span>
+                </div>
+                <p className="mt-0.5 truncate text-[11px] font-semibold">{m.title}</p>
+              </button>
+            )
+          })}
         </div>
       </div>
 
-      <div className="grid items-center gap-6 md:grid-cols-[180px_1fr]">
-        <div className="flex flex-col items-center justify-center rounded-2xl border border-emerald-primary/20 bg-bg-secondary/80 p-4">
-          <Mascot size={86} state={current.mascot} message={current.msg} />
-          <span className="mt-2 text-center text-xs font-bold text-emerald-accent">{current.label}</span>
+      {/* Active Milestone Stage + Kyra */}
+      <div className="grid items-center gap-6 md:grid-cols-[200px_1fr]">
+        <div className="flex flex-col items-center justify-center rounded-2xl border border-emerald-primary/25 bg-bg-secondary/80 p-4">
+          <Mascot size={110} state={current.kyra} message={current.msg} />
+          <span className="mt-1 text-center font-mono text-[11px] font-bold text-gold">{current.badge}</span>
         </div>
 
-        <div className="min-h-[210px]">
-          <AnimatePresence mode="wait">
-            {step === 0 && (
-              <motion.div
-                key="vague"
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -12 }}
-                transition={{ duration: 0.35 }}
-                className="space-y-3"
-              >
-                <p className="text-xs font-bold uppercase tracking-wider text-emerald-soft">Raw Client Message</p>
-                <blockquote className="rounded-2xl border border-emerald-primary/25 bg-surface/80 p-4 font-display text-lg leading-relaxed text-text-main">
-                  “I need a <span className="evidence-highlight">modern</span> e-commerce website for my business.
-                  Customers should <span className="evidence-highlight">browse products</span> and use it on{' '}
-                  <span className="evidence-highlight">mobile</span>. Ready in{' '}
-                  <span className="evidence-highlight">one month</span>. Not sure about payments.”
-                </blockquote>
-                <p className="text-sm text-text-muted">
-                  Kyra spots unverified assumptions, subjective terms, and missing decisions before development starts.
-                </p>
-              </motion.div>
-            )}
+        <div className="space-y-4">
+          <div>
+            <h4 className="font-display text-xl font-bold text-text-main md:text-2xl">{current.title}</h4>
+            <p className="mt-1.5 text-sm leading-relaxed text-text-muted">{current.summary}</p>
+          </div>
 
-            {step === 1 && (
-              <motion.div
-                key="analyze"
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -12 }}
-                transition={{ duration: 0.35 }}
-                className="space-y-3"
-              >
-                <p className="text-xs font-bold uppercase tracking-wider text-emerald-soft">Fragment Extraction & Grounding</p>
-                <div className="flex flex-wrap gap-2">
-                  {[
-                    ['"browse products"', 'Explicit feature'],
-                    ['"use it on mobile"', 'Explicit platform'],
-                    ['"within one month"', 'Constraint'],
-                    ['"modern"', 'Subjective term'],
-                    ['Payment gateway', 'Unresolved gap'],
-                  ].map(([quote, tag]) => (
-                    <div key={quote} className="rounded-xl border border-emerald-primary/25 bg-surface/85 px-3 py-2 text-sm">
-                      <span className="font-mono text-xs font-semibold text-emerald-accent">{quote}</span>
-                      <span className="ml-2 text-xs text-text-muted">• {tag}</span>
-                    </div>
-                  ))}
-                </div>
-                <p className="text-sm text-text-muted">
-                  Every requirement is checked against exact quotes from the client’s message.
-                </p>
-              </motion.div>
-            )}
+          {/* Interactive "Tap to fit together" Structured Brief Assembly */}
+          <div className="rounded-2xl border border-gold/25 bg-surface/75 p-4">
+            <div className="mb-2.5 flex items-center justify-between text-xs font-bold uppercase tracking-wider text-gold">
+              <span>Tap fragments to fit into the Structured Brief</span>
+              <span>{fitted.size} / {MILESTONES.length} Fitted</span>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {MILESTONES.map((m, idx) => {
+                const isFitted = fitted.has(idx)
+                return (
+                  <button
+                    key={m.num}
+                    type="button"
+                    onClick={() => toggleFit(idx)}
+                    className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-all ${
+                      isFitted
+                        ? 'border-emerald-accent/60 bg-emerald-primary/20 text-text-main'
+                        : 'border-dashed border-gold/35 bg-bg-secondary/40 text-text-muted hover:border-gold'
+                    }`}
+                  >
+                    {idx === 2 ? (
+                      <CheckCircle2 className="h-3.5 w-3.5 text-emerald-accent" />
+                    ) : idx === 3 ? (
+                      <AlertTriangle className="h-3.5 w-3.5 text-gold" />
+                    ) : idx === 4 ? (
+                      <HelpCircle className="h-3.5 w-3.5 text-emerald-soft" />
+                    ) : (
+                      <FileText className="h-3.5 w-3.5 text-gold" />
+                    )}
+                    <span>{m.fragment}</span>
+                  </button>
+                )
+              })}
+            </div>
+          </div>
 
-            {step === 2 && (
-              <motion.div
-                key="classify"
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -12 }}
-                transition={{ duration: 0.35 }}
-                className="grid gap-3 sm:grid-cols-3"
-              >
-                <div className="rounded-2xl border border-emerald-primary/35 bg-emerald-primary/10 p-3.5">
-                  <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-accent">
-                    <CheckCircle2 className="h-4 w-4" /> CONFIRMED
-                  </div>
-                  <p className="mt-2 text-sm font-semibold text-text-main">Product browsing on mobile</p>
-                  <p className="mt-1 text-xs text-text-muted">Supported by exact client quote.</p>
-                </div>
-                <div className="rounded-2xl border border-gold/40 bg-gold/10 p-3.5">
-                  <div className="flex items-center gap-1.5 text-xs font-bold text-gold">
-                    <AlertTriangle className="h-4 w-4" /> UNCLEAR
-                  </div>
-                  <p className="mt-2 text-sm font-semibold text-text-main">“Modern” aesthetic</p>
-                  <p className="mt-1 text-xs text-text-muted">Needs visual references.</p>
-                </div>
-                <div className="rounded-2xl border border-emerald-soft/30 bg-surface-elevated p-3.5">
-                  <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-soft">
-                    <HelpCircle className="h-4 w-4" /> MISSING
-                  </div>
-                  <p className="mt-2 text-sm font-semibold text-text-main">Payment gateway</p>
-                  <p className="mt-1 text-xs text-text-muted">Marked “To be confirmed”.</p>
-                </div>
-              </motion.div>
-            )}
-
-            {step === 3 && (
-              <motion.div
-                key="brief"
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -12 }}
-                transition={{ duration: 0.35 }}
-                className="rounded-2xl border border-emerald-primary/30 bg-surface/90 p-4 shadow-sm"
-              >
-                <div className="flex items-center justify-between border-b border-emerald-primary/15 pb-2">
-                  <div className="flex items-center gap-2 font-display font-bold text-emerald-accent">
-                    <FileText className="h-4 w-4" />
-                    Structured Project Brief — v1
-                  </div>
-                  <span className="rounded-full bg-gold/20 px-2.5 py-0.5 text-xs font-bold text-gold">
-                    Editable & Exportable
-                  </span>
-                </div>
-                <ul className="mt-3 space-y-1.5 text-sm text-text-main">
-                  <li><strong>Scope:</strong> E-commerce storefront with mobile product browsing</li>
-                  <li><strong>Timeline:</strong> 1 month (confirmed)</li>
-                  <li><strong>Payments:</strong> <em>To be confirmed</em> (Question #1 queued for client)</li>
-                </ul>
-                <div className="mt-3 flex items-center gap-1.5 text-xs font-bold text-emerald-accent">
-                  Export as PDF, DOCX, Markdown, or JSON <ArrowRight className="h-3.5 w-3.5" />
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
+          <div className="flex items-center justify-between text-xs text-text-muted">
+            <span>Destination feeds directly into the How It Works deck below.</span>
+            <a href="#how" className="inline-flex items-center gap-1 font-bold text-gold hover:underline">
+              Continue to Stacked Deck <ArrowRight className="h-3.5 w-3.5" />
+            </a>
+          </div>
         </div>
       </div>
     </div>

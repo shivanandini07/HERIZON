@@ -94,7 +94,7 @@ export default function ScrollStory() {
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="text-xs font-bold uppercase tracking-wider text-gold">Scroll-Driven Product Story</p>
-            <h2 className="mt-1 font-display text-2xl font-bold text-text-main md:text-3xl">
+            <h2 className="story-heading-morph mt-1 font-display text-2xl font-bold text-text-main md:text-3xl">
               Watch Vagueness Turn Into Clarity
             </h2>
           </div>

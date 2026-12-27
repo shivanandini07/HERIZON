@@ -152,7 +152,7 @@ export default function Site() {
         </motion.div>
       </div>
 
-      <footer className="border-t border-gold/20 bg-bg-secondary px-5 py-10 text-text-muted">
+      <footer className="site-footer-reveal border-t border-gold/20 bg-bg-secondary px-5 py-10 text-text-muted">
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 sm:flex-row">
           <div>
             <p className="font-display text-lg font-bold text-text-main">BriefReady</p>
