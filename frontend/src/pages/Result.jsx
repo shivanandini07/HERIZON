@@ -19,6 +19,7 @@ import {
   Trash2,
 } from 'lucide-react'
 import Mascot from '../components/Mascot'
+import { calculateCompleteness } from '../lib/completeness'
 import { api, downloadExport } from '../services/api'
 
 const TABS = [
@@ -153,6 +154,7 @@ export default function Result() {
   const hasContradictions = (project.analysis?.contradictions || []).length > 0
 
   const filteredReqs = reqFilter === 'All' ? reqs : reqs.filter((r) => r.classification === reqFilter)
+  const completeness = calculateCompleteness(reqs, project.clarification_questions || [])
 
   const mascotState = busy
     ? 'analysing'
@@ -235,6 +237,50 @@ export default function Result() {
           <p className="mt-1 font-display text-2xl font-bold text-text-main">{openQuestions.length}</p>
         </div>
       </div>
+
+      {/* Project Completeness Meter */}
+      <section className="card-editorial mb-6 rounded-2xl p-5" aria-label="Project Completeness Meter">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-wider text-gold">Project Completeness Meter</p>
+            <p className="mt-0.5 text-xs text-text-muted">
+              Calculated from {completeness.confirmed} confirmed, {completeness.unclear} unclear, and{' '}
+              {completeness.missing} missing requirement(s).
+            </p>
+          </div>
+          <span className="font-display text-2xl font-bold text-emerald-accent">{completeness.percentage}%</span>
+        </div>
+
+        <div className="mt-3 h-2.5 w-full overflow-hidden rounded-full bg-surface-elevated">
+          <div
+            className="h-full rounded-full bg-emerald-primary transition-all duration-500"
+            style={{ width: `${completeness.percentage}%` }}
+          />
+        </div>
+
+        <div className="mt-4 grid gap-4 md:grid-cols-2">
+          <div>
+            <p className="text-xs font-bold uppercase text-emerald-soft">Missing Details</p>
+            {completeness.missingDetails.length === 0 ? (
+              <p className="mt-1 text-xs text-text-muted">No missing decisions remaining.</p>
+            ) : (
+              <ul className="mt-1 list-disc space-y-1 pl-4 text-xs text-text-main">
+                {completeness.missingDetails.map((d, i) => (
+                  <li key={i}>{d}</li>
+                ))}
+              </ul>
+            )}
+          </div>
+          <div>
+            <p className="text-xs font-bold uppercase text-gold">Improvement Suggestions</p>
+            <ul className="mt-1 list-disc space-y-1 pl-4 text-xs text-text-muted">
+              {completeness.suggestions.map((s, i) => (
+                <li key={i}>{s}</li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </section>
 
       {busy && (
         <div className="mb-5 flex items-center gap-2 rounded-2xl border border-emerald-primary/35 bg-emerald-primary/15 p-3.5 text-sm font-semibold text-emerald-accent">

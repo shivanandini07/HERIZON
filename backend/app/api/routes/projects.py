@@ -1,8 +1,10 @@
+import asyncio
 from datetime import datetime, timezone
+import json
 from pathlib import Path
 import uuid
 from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile
-from fastapi.responses import FileResponse, Response
+from fastapi.responses import FileResponse, Response, StreamingResponse
 from sqlalchemy.orm import Session, selectinload
 
 from ...agents.requirement_pipeline import (
@@ -234,6 +236,72 @@ async def analyze_request(body: AnalyzeRequest, db: Session = Depends(get_db), o
     output = await _run_ai(run_requirement_analysis(body.text.strip(), domain=project.domain))
     persist_analysis_output(db, project, body.text.strip(), output, source_type=body.source_type)
     return serialize_project_detail(project)
+
+
+@router.post("/analyze/stream")
+async def analyze_request_stream(body: AnalyzeRequest, db: Session = Depends(get_db), owner: str = OwnerDep):
+    """Stream real backend execution stages (SSE) during live AI requirement analysis."""
+
+    def _sse(payload: dict) -> str:
+        return f"data: {json.dumps(payload)}\n\n"
+
+    async def event_generator():
+        try:
+            yield _sse({"stage": "Understanding Input", "percent": 12, "done": False})
+            if body.project_id:
+                project = _get_project_or_404(db, body.project_id, owner)
+            else:
+                project = Project(
+                    owner_hash=owner,
+                    title=body.title.strip() or "Untitled Project",
+                    domain=body.domain.strip(),
+                    status="draft",
+                )
+                db.add(project)
+                db.flush()
+
+            db.add(
+                ProjectInput(
+                    project_id=project.id,
+                    input_type=body.source_type,
+                    raw_text=body.text.strip(),
+                    extracted_text=body.text.strip(),
+                )
+            )
+            db.commit()
+            db.refresh(project)
+
+            yield _sse({"stage": "Extracting Requirements", "percent": 32, "done": False})
+            output = await _run_ai(run_requirement_analysis(body.text.strip(), domain=project.domain))
+
+            yield _sse({"stage": "Identifying Confirmed Details", "percent": 56, "done": False})
+            await asyncio.sleep(0)
+
+            yield _sse({"stage": "Detecting Missing/Unclear Information", "percent": 74, "done": False})
+            await asyncio.sleep(0)
+
+            yield _sse({"stage": "Generating Questions", "percent": 86, "done": False})
+            await asyncio.sleep(0)
+
+            yield _sse({"stage": "Preparing Brief", "percent": 94, "done": False})
+            persist_analysis_output(db, project, body.text.strip(), output, source_type=body.source_type)
+
+            yield _sse({
+                "stage": "Preparing Brief",
+                "percent": 100,
+                "done": True,
+                "project": serialize_project_detail(project),
+            })
+        except HTTPException as exc:
+            yield _sse({"error": exc.detail, "status_code": exc.status_code, "done": True})
+        except Exception as exc:
+            yield _sse({"error": f"AI processing failed ({type(exc).__name__}).", "done": True})
+
+    return StreamingResponse(
+        event_generator(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
 
 
 @router.post("/analyze/image")

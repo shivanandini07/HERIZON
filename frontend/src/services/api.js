@@ -70,6 +70,61 @@ export async function api(path, method = 'GET', body) {
   return data
 }
 
+export async function analyzeStream(payload, onProgress) {
+  const controller = new AbortController()
+  const timeoutId = setTimeout(() => controller.abort(), 90000)
+
+  let res
+  try {
+    res = await fetch(`${BASE_URL}/api/analyze/stream`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+      headers: { ...ownerHeaders(), 'Content-Type': 'application/json' },
+      signal: controller.signal,
+    })
+  } catch (err) {
+    clearTimeout(timeoutId)
+    if (err?.name === 'AbortError') throw new Error('Request timed out. Please try again.')
+    throw new Error(`Backend not reachable${BASE_URL ? ` at ${BASE_URL}` : ''}.`)
+  }
+
+  if (!res.ok || !res.body) {
+    clearTimeout(timeoutId)
+    const data = await res.json().catch(() => ({}))
+    throw new Error(typeof data.detail === 'string' ? data.detail : 'Analysis stream failed.')
+  }
+
+  const reader = res.body.getReader()
+  const decoder = new TextDecoder()
+  let buffer = ''
+  let finalProject = null
+
+  try {
+    while (true) {
+      const { value, done } = await reader.read()
+      if (done) break
+      buffer += decoder.decode(value, { stream: true })
+      const chunks = buffer.split('\n\n')
+      buffer = chunks.pop() || ''
+      for (const chunk of chunks) {
+        const line = chunk.split('\n').find((l) => l.startsWith('data: '))
+        if (!line) continue
+        const evt = JSON.parse(line.slice(6))
+        if (evt.error) throw new Error(evt.error)
+        if (typeof evt.percent === 'number' && evt.stage && onProgress) {
+          onProgress({ stage: evt.stage, percent: evt.percent })
+        }
+        if (evt.done && evt.project) finalProject = evt.project
+      }
+    }
+  } finally {
+    clearTimeout(timeoutId)
+  }
+
+  if (!finalProject) throw new Error('Analysis did not complete.')
+  return finalProject
+}
+
 export function fileForm(blob, name) {
   const form = new FormData()
   form.append('file', blob, name)

@@ -185,3 +185,50 @@ def test_end_to_end_project_analyze_clarify_chat_brief_and_export(client, monkey
     # 5. Delete project
     assert client.delete(f"/api/projects/{pid}").status_code == 200
     assert client.get(f"/api/projects/{pid}").status_code == 404
+
+
+def test_analyze_stream_and_completeness_recalculation(client, monkeypatch):
+    import json
+
+    async def fake_analyze(source_text, domain="Web Development", quotable_source=None, previous_context=None):
+        refined = "Stripe" in source_text
+        out = _mock_output(refined=refined)
+        return requirement_pipeline.verify_analysis_evidence(out, quotable_source or source_text)
+
+    monkeypatch.setattr(routes, "run_requirement_analysis", fake_analyze)
+    monkeypatch.setattr(routes.settings, "openai_api_key", "test-key")
+
+    headers = {"X-Owner-Token": "b" * 64}
+    sample_request = (
+        "I need a modern e-commerce website for my business. Customers should be able to "
+        "browse products and use it on mobile. I want it ready within one month."
+    )
+    res = client.post("/api/analyze/stream", json={"text": sample_request, "domain": "E-commerce"}, headers=headers)
+    assert res.status_code == 200
+    events = [json.loads(line[6:]) for line in res.text.splitlines() if line.startswith("data: ")]
+    stages = [e["stage"] for e in events if not e.get("done")]
+    assert stages == [
+        "Understanding Input",
+        "Extracting Requirements",
+        "Identifying Confirmed Details",
+        "Detecting Missing/Unclear Information",
+        "Generating Questions",
+        "Preparing Brief",
+    ]
+    final_evt = events[-1]
+    assert final_evt["done"] is True
+    assert final_evt["percent"] == 100
+    proj = final_evt["project"]
+    initial_pct = proj["completeness"]["percentage"]
+    assert 0 < initial_pct < 100
+
+    # Answering clarification question + re-analyzing must recalculate completeness upward
+    q_id = proj["clarification_questions"][0]["id"]
+    ans_res = client.post(
+        f"/api/projects/{proj['id']}/answers",
+        json={"answers": [{"question_id": q_id, "status": "answered", "answer_text": "Stripe"}], "reanalyze": True},
+        headers=headers,
+    )
+    assert ans_res.status_code == 200
+    updated_pct = ans_res.json()["completeness"]["percentage"]
+    assert updated_pct > initial_pct
