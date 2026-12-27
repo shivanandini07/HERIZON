@@ -88,11 +88,11 @@ export default function SignatureSequence() {
       const tl = gsap.timeline({
         scrollTrigger: {
           trigger: el,
-          start: 'top 82%',
-          end: 'bottom 30%',
-          scrub: 0.6,
+          start: 'top top+=96',
+          end: 'bottom bottom-=40',
+          scrub: 1.4,
           onUpdate: (self) => {
-            const idx = Math.min(STAGES.length - 1, Math.floor(self.progress * STAGES.length))
+            const idx = Math.min(STAGES.length - 1, Math.floor(self.progress * STAGES.length * 0.999))
             setStageIdx(idx)
           },
         },
@@ -119,10 +119,8 @@ export default function SignatureSequence() {
   }
 
   return (
-    <div
-      ref={wrapRef}
-      className="glass-panel relative overflow-hidden rounded-3xl border border-gold/35 p-6 md:p-10"
-    >
+    <div ref={wrapRef} className="relative min-h-[260vh]">
+      <div className="glass-panel sticky top-24 overflow-hidden rounded-3xl border border-gold/35 p-6 md:p-10">
       {/* Header + Live Journey Progress */}
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
@@ -274,6 +272,7 @@ export default function SignatureSequence() {
             </div>
           </div>
         </div>
+      </div>
       </div>
     </div>
   )
