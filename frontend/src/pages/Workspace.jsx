@@ -15,7 +15,16 @@ import {
 } from 'lucide-react'
 import Mascot from '../components/Mascot'
 import useRecorder from '../hooks/useRecorder'
-import { api, fileForm } from '../services/api'
+import { analyzeStream, api, fileForm } from '../services/api'
+
+const AI_STAGES = [
+  'Understanding Input',
+  'Extracting Requirements',
+  'Identifying Confirmed Details',
+  'Detecting Missing/Unclear Information',
+  'Generating Questions',
+  'Preparing Brief',
+]
 
 const DOMAINS = [
   'Web Development',
@@ -46,6 +55,7 @@ export default function Workspace() {
   const [uploadedAudio, setUploadedAudio] = useState(null)
 
   const [busyStage, setBusyStage] = useState('')
+  const [aiProgress, setAiProgress] = useState(null) // { stage, percent }
   const [error, setError] = useState('')
   const [aiStatus, setAiStatus] = useState(null)
   const [recentProjects, setRecentProjects] = useState([])
@@ -181,17 +191,25 @@ export default function Workspace() {
             : 'text'
 
     try {
-      setBusyStage('Analysing requirements, checking evidence, and generating structured brief...')
-      const result = await api('/analyze', 'POST', {
-        title: title.trim() || 'Untitled Project',
-        domain: effectiveDomain,
-        text: combinedParts.join('\n\n'),
-        source_type: sourceType,
-      })
+      setAiProgress({ stage: 'Understanding Input', percent: 5 })
+      setBusyStage('Understanding Input...')
+      const result = await analyzeStream(
+        {
+          title: title.trim() || 'Untitled Project',
+          domain: effectiveDomain,
+          text: combinedParts.join('\n\n'),
+          source_type: sourceType,
+        },
+        ({ stage, percent }) => {
+          setAiProgress({ stage, percent })
+          setBusyStage(`${stage} (${percent}%)`)
+        }
+      )
       navigate(`/result/${result.id}`)
     } catch (err) {
       setError(err.message)
       setBusyStage('')
+      setAiProgress(null)
     }
   }
 
@@ -575,6 +593,51 @@ export default function Workspace() {
             <AlertCircle className="h-5 w-5 shrink-0 text-gold" />
             <span>{error}</span>
           </div>
+        )}
+
+        {aiProgress && (
+          <section
+            aria-live="polite"
+            className="glass-panel rounded-2xl border border-emerald-primary/35 p-5"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-sm font-bold text-emerald-accent">
+                <Loader2 className="h-4 w-4 animate-spin" />
+                <span>{aiProgress.stage}</span>
+              </div>
+              <span className="font-mono text-sm font-bold text-gold">{aiProgress.percent}%</span>
+            </div>
+
+            <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-surface-elevated">
+              <div
+                className="h-full rounded-full bg-emerald-primary transition-all duration-300"
+                style={{ width: `${aiProgress.percent}%` }}
+              />
+            </div>
+
+            <div className="mt-3 grid gap-2 sm:grid-cols-3">
+              {AI_STAGES.map((st, idx) => {
+                const activeIdx = AI_STAGES.indexOf(aiProgress.stage)
+                const done = aiProgress.percent === 100 || (activeIdx >= 0 && idx < activeIdx)
+                const active = st === aiProgress.stage && aiProgress.percent < 100
+                return (
+                  <div
+                    key={st}
+                    className={`rounded-xl border px-3 py-2 text-xs font-semibold transition-colors ${
+                      done
+                        ? 'border-emerald-primary/40 bg-emerald-primary/10 text-emerald-accent'
+                        : active
+                          ? 'border-gold/50 bg-gold/10 text-gold'
+                          : 'border-gold/15 bg-bg-secondary/40 text-text-muted'
+                    }`}
+                  >
+                    {done ? '✓ ' : active ? '● ' : '○ '}
+                    {st}
+                  </div>
+                )
+              })}
+            </div>
+          </section>
         )}
 
         <div className="glass-panel flex flex-wrap items-center justify-between gap-4 rounded-2xl p-5">

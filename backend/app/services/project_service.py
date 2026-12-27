@@ -29,6 +29,7 @@ def serialize_project_summary(p: Project) -> dict:
         "title": p.title,
         "domain": p.domain,
         "status": p.status,
+        "completeness": compute_project_completeness(p),
         "created_at": p.created_at,
         "updated_at": p.updated_at,
         "confirmed_count": sum(1 for r in reqs if r.classification == "Confirmed"),
@@ -36,6 +37,74 @@ def serialize_project_summary(p: Project) -> dict:
         "missing_count": sum(1 for r in reqs if r.classification == "Missing"),
         "open_questions_count": sum(1 for q in p.questions if q.status == "unanswered"),
         "brief_version_count": len(p.brief_versions),
+    }
+
+
+def compute_project_completeness(p: Project) -> dict:
+    """Calculate project requirement completeness consistently from confirmed, unclear, and missing items."""
+    reqs = p.requirements or []
+    total = len(reqs)
+    if total == 0:
+        return {
+            "percentage": 0,
+            "confirmed": 0,
+            "unclear": 0,
+            "missing": 0,
+            "total": 0,
+            "missing_details": [],
+            "unclear_details": [],
+            "suggestions": ["Submit a project request to begin requirement extraction."],
+        }
+
+    confirmed = 0
+    unclear = 0
+    missing = 0
+    earned = 0.0
+    missing_details: list[str] = []
+    unclear_details: list[str] = []
+
+    for r in reqs:
+        if r.classification == "Confirmed" or r.resolution_status == "resolved":
+            confirmed += 1
+            earned += 1.0
+        elif r.classification == "Unclear":
+            unclear += 1
+            earned += 0.45
+            unclear_details.append(r.description)
+        else:
+            missing += 1
+            missing_details.append(r.description)
+
+    pct = max(0, min(100, round((earned / total) * 100)))
+    open_qs = sum(1 for q in (p.questions or []) if q.status == "unanswered")
+
+    suggestions: list[str] = []
+    if missing_details:
+        suggestions.append(
+            f"Define {len(missing_details)} missing decision(s): {', '.join(missing_details[:3])}"
+            + ("..." if len(missing_details) > 3 else ".")
+        )
+    if unclear_details:
+        suggestions.append(
+            f"Clarify {len(unclear_details)} vague requirement(s) with measurable criteria: {', '.join(unclear_details[:2])}"
+            + ("..." if len(unclear_details) > 2 else ".")
+        )
+    if open_qs > 0:
+        suggestions.append(
+            f"Answer {open_qs} open clarification question(s) and re-analyze to increase brief completeness."
+        )
+    if not suggestions:
+        suggestions.append("All extracted requirements are confirmed and ready for development.")
+
+    return {
+        "percentage": pct,
+        "confirmed": confirmed,
+        "unclear": unclear,
+        "missing": missing,
+        "total": total,
+        "missing_details": missing_details,
+        "unclear_details": unclear_details,
+        "suggestions": suggestions,
     }
 
 
@@ -47,6 +116,7 @@ def serialize_project_detail(p: Project) -> dict:
         "title": p.title,
         "domain": p.domain,
         "status": p.status,
+        "completeness": compute_project_completeness(p),
         "created_at": p.created_at,
         "updated_at": p.updated_at,
         "inputs": [
