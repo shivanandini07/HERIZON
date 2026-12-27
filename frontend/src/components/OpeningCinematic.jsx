@@ -7,7 +7,6 @@ import { ArrowDown, ArrowRight } from 'lucide-react'
 import Kyra3D from './Kyra3D'
 import MagneticButton from './MagneticButton'
 import { useTheme } from '../context/ThemeContext'
-import { useSound } from '../context/SoundContext'
 
 gsap.registerPlugin(ScrollTrigger)
 
@@ -29,7 +28,6 @@ export default function OpeningCinematic() {
   const paperRightRef = useRef(null)
   const navigate = useNavigate()
   const { animationsPaused } = useTheme()
-  const { playChime, playTransition } = useSound()
 
   const [kyraIdx, setKyraIdx] = useState(0)
   const [enteringApp, setEnteringApp] = useState(false)
@@ -310,10 +308,7 @@ export default function OpeningCinematic() {
           <div
             ref={kyraWrapRef}
             data-cursor="illustration"
-            onClick={() => {
-              setKyraIdx((i) => (i + 1) % KYRA_STATES.length)
-              playChime(587.33, 0.2)
-            }}
+            onClick={() => setKyraIdx((i) => (i + 1) % KYRA_STATES.length)}
             title="Click Kyra to interact"
             className="flex cursor-pointer flex-col items-center"
           >
@@ -348,10 +343,7 @@ export default function OpeningCinematic() {
 
         <div className="opening-actions mt-8 flex flex-wrap items-center justify-center gap-4">
           <MagneticButton
-            onClick={() => {
-              playTransition()
-              handleEnterApp()
-            }}
+            onClick={handleEnterApp}
             className="inline-flex items-center gap-2 rounded-full bg-emerald-primary px-7 py-3.5 text-sm font-bold text-bg shadow-lg transition-all hover:opacity-95"
           >
             Enter BriefReady

@@ -2,8 +2,9 @@ import { useTheme } from '../context/ThemeContext'
 
 /**
  * Completely static Forest Gold Luxury + Elegant Sculptural background.
- * Deep forest green & emerald base with muted champagne/antique gold sculptural
- * layers, refined shadows, and zero animations, particles, arcs, or parallax.
+ * Deep forest green & emerald dominant base with prominent champagne/antique gold
+ * sculptural bevels, metallic seam accents, and refined shadow depth.
+ * Zero animations, particles, bubbles, arcs, circles, or parallax.
  */
 export default function CinematicStage3D() {
   const { theme } = useTheme()
@@ -15,21 +16,21 @@ export default function CinematicStage3D() {
       className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
       style={{
         background: isDark
-          ? 'linear-gradient(155deg, #0D261F 0%, #102F27 38%, #1B4338 72%, #0B211B 100%)'
-          : 'linear-gradient(155deg, #F4ECDD 0%, #EFE5CE 52%, #E6D9BD 100%)',
+          ? 'linear-gradient(155deg, #0B211B 0%, #102F27 36%, #1B4338 74%, #091B16 100%)'
+          : 'linear-gradient(155deg, #F4ECDD 0%, #EFE5CE 52%, #E5D7B8 100%)',
       }}
     >
       {/* Primary architectural sculptural plane */}
       <div
         className="absolute inset-0"
         style={{
-          clipPath: 'polygon(0 0, 64% 0, 42% 100%, 0 100%)',
+          clipPath: 'polygon(0 0, 62% 0, 40% 100%, 0 100%)',
           background: isDark
-            ? 'linear-gradient(135deg, rgba(27, 67, 56, 0.72) 0%, rgba(16, 47, 39, 0.35) 100%)'
-            : 'linear-gradient(135deg, rgba(62, 105, 91, 0.09) 0%, rgba(244, 236, 221, 0.02) 100%)',
+            ? 'linear-gradient(135deg, rgba(27, 67, 56, 0.82) 0%, rgba(16, 47, 39, 0.42) 100%)'
+            : 'linear-gradient(135deg, rgba(62, 105, 91, 0.1) 0%, rgba(244, 236, 221, 0.02) 100%)',
           boxShadow: isDark
-            ? 'inset -1px 0 0 rgba(200, 162, 74, 0.14), 24px 0 60px rgba(6, 18, 14, 0.55)'
-            : 'inset -1px 0 0 rgba(200, 162, 74, 0.22)',
+            ? 'inset -2px 0 0 rgba(217, 182, 100, 0.42), 28px 0 70px rgba(4, 14, 11, 0.68)'
+            : 'inset -2px 0 0 rgba(200, 162, 74, 0.42)',
         }}
       />
 
@@ -37,33 +38,44 @@ export default function CinematicStage3D() {
       <div
         className="absolute inset-0"
         style={{
-          clipPath: 'polygon(54% 0, 100% 0, 100% 100%, 30% 100%)',
+          clipPath: 'polygon(52% 0, 100% 0, 100% 100%, 28% 100%)',
           background: isDark
-            ? 'linear-gradient(215deg, rgba(62, 105, 91, 0.26) 0%, rgba(27, 67, 56, 0.58) 55%, rgba(13, 38, 31, 0.85) 100%)'
-            : 'linear-gradient(215deg, rgba(200, 162, 74, 0.08) 0%, rgba(62, 105, 91, 0.06) 100%)',
+            ? 'linear-gradient(215deg, rgba(62, 105, 91, 0.28) 0%, rgba(27, 67, 56, 0.62) 52%, rgba(11, 33, 27, 0.9) 100%)'
+            : 'linear-gradient(215deg, rgba(200, 162, 74, 0.14) 0%, rgba(62, 105, 91, 0.07) 100%)',
           boxShadow: isDark
-            ? 'inset 1px 0 0 rgba(200, 162, 74, 0.18), -20px 0 56px rgba(6, 18, 14, 0.5)'
-            : 'inset 1px 0 0 rgba(200, 162, 74, 0.2)',
+            ? 'inset 2px 0 0 rgba(200, 162, 74, 0.45), -24px 0 64px rgba(4, 14, 11, 0.6)'
+            : 'inset 2px 0 0 rgba(200, 162, 74, 0.38)',
         }}
       />
 
-      {/* Muted antique gold architectural seam highlight */}
+      {/* Prominent champagne / antique gold architectural bevel seam */}
       <div
-        className="absolute inset-y-0 left-[46%] w-px -skew-x-[14deg]"
+        className="absolute inset-y-0 left-[46%] w-[3px] -skew-x-[14deg]"
         style={{
           background: isDark
-            ? 'linear-gradient(180deg, transparent 8%, rgba(200, 162, 74, 0.28) 38%, rgba(200, 162, 74, 0.16) 72%, transparent 94%)'
-            : 'linear-gradient(180deg, transparent 8%, rgba(200, 162, 74, 0.32) 42%, transparent 92%)',
+            ? 'linear-gradient(180deg, transparent 5%, rgba(200, 162, 74, 0.45) 22%, #D9B664 50%, rgba(200, 162, 74, 0.45) 78%, transparent 95%)'
+            : 'linear-gradient(180deg, transparent 5%, rgba(200, 162, 74, 0.55) 35%, #C8A24A 55%, transparent 95%)',
+          boxShadow: isDark ? '0 0 22px rgba(217, 182, 100, 0.38)' : '0 0 16px rgba(200, 162, 74, 0.28)',
         }}
       />
 
-      {/* Subtle static champagne-gold ambient depth wash */}
+      {/* Secondary fine gold inlay */}
+      <div
+        className="absolute inset-y-0 left-[54%] w-px -skew-x-[14deg]"
+        style={{
+          background: isDark
+            ? 'linear-gradient(180deg, transparent 14%, rgba(217, 182, 100, 0.38) 48%, transparent 86%)'
+            : 'linear-gradient(180deg, transparent 14%, rgba(200, 162, 74, 0.36) 48%, transparent 86%)',
+        }}
+      />
+
+      {/* Subtle gold sculptural upper-right & lower-left depth wash */}
       <div
         className="absolute inset-0"
         style={{
           background: isDark
-            ? 'radial-gradient(ellipse 70% 50% at 78% 20%, rgba(200, 162, 74, 0.09) 0%, transparent 65%), radial-gradient(ellipse 80% 60% at 15% 85%, rgba(62, 105, 91, 0.18) 0%, transparent 70%)'
-            : 'radial-gradient(ellipse 70% 50% at 78% 20%, rgba(200, 162, 74, 0.12) 0%, transparent 65%)',
+            ? 'radial-gradient(ellipse 68% 48% at 80% 16%, rgba(217, 182, 100, 0.2) 0%, rgba(200, 162, 74, 0.06) 42%, transparent 72%), radial-gradient(ellipse 62% 45% at 14% 88%, rgba(200, 162, 74, 0.14) 0%, rgba(62, 105, 91, 0.18) 48%, transparent 76%)'
+            : 'radial-gradient(ellipse 68% 48% at 80% 16%, rgba(200, 162, 74, 0.22) 0%, transparent 68%)',
         }}
       />
     </div>

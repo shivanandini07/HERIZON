@@ -3,7 +3,6 @@ import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useTheme } from '../context/ThemeContext'
-import { useSound } from '../context/SoundContext'
 
 gsap.registerPlugin(ScrollTrigger)
 
@@ -42,7 +41,6 @@ export default function StackedFlashcards() {
   const wrapRef = useRef(null)
   const [active, setActive] = useState(0)
   const { animationsPaused } = useTheme()
-  const { playChime } = useSound()
 
   useEffect(() => {
     if (animationsPaused) return
@@ -69,7 +67,6 @@ export default function StackedFlashcards() {
 
   const selectCard = (idx) => {
     setActive(idx)
-    playChime(480 + idx * 70, 0.18)
   }
 
   return (

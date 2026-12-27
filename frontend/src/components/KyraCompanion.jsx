@@ -3,7 +3,6 @@ import { Link, useLocation } from 'react-router-dom'
 import { AnimatePresence, motion } from 'motion/react'
 import { MessageCircle, X, ArrowRight } from 'lucide-react'
 import Kyra3D from './Kyra3D'
-import { useSound } from '../context/SoundContext'
 
 /**
  * Dispatch a contextual reaction to the persistent 3D Kyra companion from any page.
@@ -61,7 +60,6 @@ export default function KyraCompanion() {
   const [open, setOpen] = useState(false)
   const [dismissed, setDismissed] = useState(false)
   const [override, setOverride] = useState(null)
-  const { playChime } = useSound()
 
   useEffect(() => {
     setOverride(null)
@@ -126,10 +124,7 @@ export default function KyraCompanion() {
 
       <button
         type="button"
-        onClick={() => {
-          setOpen((v) => !v)
-          playChime(620, 0.16)
-        }}
+        onClick={() => setOpen((v) => !v)}
         aria-label={open ? 'Close Kyra companion' : 'Open Kyra companion'}
         className="glass-panel flex items-center gap-2 rounded-full px-2.5 py-1 shadow-lg transition-transform hover:scale-105"
       >
