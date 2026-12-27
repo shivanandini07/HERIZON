@@ -1,8 +1,17 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { AnimatePresence, motion } from 'motion/react'
 import { MessageCircle, X, ArrowRight } from 'lucide-react'
-import Mascot from './Mascot'
+import Kyra3D from './Kyra3D'
+import { useSound } from '../context/SoundContext'
+
+/**
+ * Dispatch a contextual reaction to the persistent 3D Kyra companion from any page.
+ */
+export function notifyKyra({ state = 'curious', title = 'Kyra', tip = '' }) {
+  if (typeof window === 'undefined') return
+  window.dispatchEvent(new CustomEvent('kyra:react', { detail: { state, title, tip } }))
+}
 
 const ROUTE_GUIDANCE = [
   {
@@ -51,13 +60,32 @@ export default function KyraCompanion() {
   const { pathname } = useLocation()
   const [open, setOpen] = useState(false)
   const [dismissed, setDismissed] = useState(false)
+  const [override, setOverride] = useState(null)
+  const { playChime } = useSound()
+
+  useEffect(() => {
+    setOverride(null)
+  }, [pathname])
+
+  useEffect(() => {
+    const onReact = (e) => {
+      if (e.detail) {
+        setOverride(e.detail)
+      }
+    }
+    window.addEventListener('kyra:react', onReact)
+    return () => window.removeEventListener('kyra:react', onReact)
+  }, [])
 
   if (dismissed) return null
 
-  const guide = ROUTE_GUIDANCE.find((g) => g.match.test(pathname)) || ROUTE_GUIDANCE[0]
+  const routeGuide = ROUTE_GUIDANCE.find((g) => g.match.test(pathname)) || ROUTE_GUIDANCE[0]
+  const activeState = override?.state || routeGuide.state
+  const activeTitle = override?.title || routeGuide.title
+  const activeTip = override?.tip || routeGuide.tip
 
   return (
-    <div className="no-print fixed bottom-5 right-5 z-40 flex flex-col items-end gap-2">
+    <div className="no-print fixed bottom-4 right-4 z-40 flex flex-col items-end gap-2">
       <AnimatePresence>
         {open && (
           <motion.div
@@ -70,7 +98,7 @@ export default function KyraCompanion() {
             <div className="flex items-start justify-between gap-2">
               <div className="flex items-center gap-2">
                 <MessageCircle className="h-4 w-4 text-gold" />
-                <span className="font-display text-sm font-bold text-text-main">{guide.title}</span>
+                <span className="font-display text-sm font-bold text-text-main">{activeTitle}</span>
               </div>
               <button
                 type="button"
@@ -81,15 +109,15 @@ export default function KyraCompanion() {
                 <X className="h-3.5 w-3.5" />
               </button>
             </div>
-            <p className="mt-2 text-xs leading-relaxed text-text-muted">{guide.tip}</p>
+            <p className="mt-2 text-xs leading-relaxed text-text-muted">{activeTip}</p>
             <div className="mt-3 flex items-center justify-between border-t border-gold/20 pt-2.5 text-xs">
               <span className="text-[11px] font-semibold text-emerald-soft">Confirmed • Unclear • Missing</span>
               <Link
-                to={guide.ctaTo}
+                to={routeGuide.ctaTo}
                 onClick={() => setOpen(false)}
                 className="inline-flex items-center gap-1 font-bold text-gold hover:underline"
               >
-                {guide.ctaLabel} <ArrowRight className="h-3 w-3" />
+                {routeGuide.ctaLabel} <ArrowRight className="h-3 w-3" />
               </Link>
             </div>
           </motion.div>
@@ -98,12 +126,15 @@ export default function KyraCompanion() {
 
       <button
         type="button"
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => {
+          setOpen((v) => !v)
+          playChime(620, 0.16)
+        }}
         aria-label={open ? 'Close Kyra companion' : 'Open Kyra companion'}
-        className="glass-panel flex items-center gap-2 rounded-full px-3 py-1.5 shadow-lg transition-transform hover:scale-105"
+        className="glass-panel flex items-center gap-2 rounded-full px-2.5 py-1 shadow-lg transition-transform hover:scale-105"
       >
-        <Mascot size={36} state={guide.state} trackCursor />
-        <span className="hidden pr-1 font-display text-xs font-bold text-text-main sm:inline">Kyra</span>
+        <Kyra3D size={46} state={activeState} trackCursor />
+        <span className="hidden pr-1.5 font-display text-xs font-bold text-text-main sm:inline">Kyra 3D</span>
       </button>
     </div>
   )

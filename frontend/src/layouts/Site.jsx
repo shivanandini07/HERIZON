@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { Link, Outlet, useLocation } from 'react-router-dom'
 import { motion } from 'motion/react'
-import { FolderKanban, Menu, Moon, Pause, Play, Settings as SettingsIcon, Sparkles, Sun, X } from 'lucide-react'
+import { FolderKanban, Menu, Moon, Pause, Play, Settings as SettingsIcon, Sparkles, Sun, Volume2, VolumeX, X } from 'lucide-react'
 import EmeraldCursor from '../components/EmeraldCursor'
 import KyraCompanion from '../components/KyraCompanion'
 import MagneticButton from '../components/MagneticButton'
 import Mascot from '../components/Mascot'
 import { useTheme } from '../context/ThemeContext'
+import { useSound } from '../context/SoundContext'
 
 export const ctaPrimary =
   'inline-flex items-center gap-2 rounded-full bg-emerald-primary px-6 py-3 font-bold text-bg shadow-sm transition-all hover:-translate-y-0.5 hover:opacity-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold'
@@ -18,6 +19,7 @@ export default function Site() {
   const [mobileOpen, setMobileOpen] = useState(false)
   const { pathname } = useLocation()
   const { theme, toggleTheme, animationsPaused, toggleAnimations } = useTheme()
+  const { enabled: soundEnabled, volume, toggleSound, setVolume, playChime } = useSound()
   const isApp =
     pathname.startsWith('/app') ||
     pathname.startsWith('/project') ||
@@ -66,6 +68,33 @@ export default function Site() {
           </div>
 
           <div className="hidden items-center gap-2.5 md:flex">
+            <div className="flex items-center gap-1.5 rounded-full border border-gold/30 bg-surface/80 px-2.5 py-1">
+              <button
+                type="button"
+                onClick={() => {
+                  toggleSound()
+                  if (!soundEnabled) playChime(523.25, 0.2)
+                }}
+                title={soundEnabled ? 'Mute ambient sound' : 'Enable ambient sound'}
+                aria-label={soundEnabled ? 'Mute ambient sound' : 'Enable ambient sound'}
+                className="text-text-muted transition-colors hover:text-gold"
+              >
+                {soundEnabled ? <Volume2 className="h-4 w-4 text-emerald-accent" /> : <VolumeX className="h-4 w-4" />}
+              </button>
+              {soundEnabled && (
+                <input
+                  type="range"
+                  min="0"
+                  max="1"
+                  step="0.05"
+                  value={volume}
+                  aria-label="Sound volume"
+                  onChange={(e) => setVolume(e.target.value)}
+                  className="h-1 w-14 cursor-pointer accent-emerald-primary"
+                />
+              )}
+            </div>
+
             <button
               type="button"
               onClick={toggleAnimations}
@@ -94,6 +123,14 @@ export default function Site() {
           </div>
 
           <div className="flex items-center gap-2 md:hidden">
+            <button
+              type="button"
+              onClick={toggleSound}
+              aria-label={soundEnabled ? 'Mute sound' : 'Enable sound'}
+              className="rounded-xl border border-gold/30 p-2 text-text-main"
+            >
+              {soundEnabled ? <Volume2 className="h-4 w-4 text-emerald-accent" /> : <VolumeX className="h-4 w-4" />}
+            </button>
             <button
               type="button"
               onClick={toggleTheme}

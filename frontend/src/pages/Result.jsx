@@ -19,6 +19,7 @@ import {
   Trash2,
 } from 'lucide-react'
 import CompletenessMeter, { resolveKyraStatus } from '../components/CompletenessMeter'
+import { notifyKyra } from '../components/KyraCompanion'
 import Mascot from '../components/Mascot'
 import { calculateCompleteness } from '../lib/completeness'
 import { api, downloadExport } from '../services/api'
@@ -131,6 +132,37 @@ export default function Result() {
     }
   }
 
+  const reqs = project?.requirements || []
+  const openQuestionsCount = (project?.clarification_questions || []).filter(
+    (q) => (answers[q.id]?.status ?? q.status) === 'unanswered'
+  ).length
+  const hasContradictionsFlag = (project?.analysis?.contradictions || []).length > 0
+  const liveCompleteness = project
+    ? calculateCompleteness(
+        reqs,
+        (project.clarification_questions || []).map((q) => ({
+          ...q,
+          status: answers[q.id]?.status ?? q.status,
+          answer_text: answers[q.id]?.answer_text ?? q.answer_text,
+        }))
+      )
+    : null
+
+  useEffect(() => {
+    if (!project) return
+    if (busy) {
+      notifyKyra({ state: 'analysing', title: 'Kyra Working', tip: busy })
+    } else if (error) {
+      notifyKyra({ state: 'error', title: 'Needs Attention', tip: error })
+    } else if (hasContradictionsFlag) {
+      notifyKyra({ state: 'confused', title: 'Contradiction Found', tip: 'Conflicting client instructions detected in Overview & Source.' })
+    } else if (liveCompleteness && liveCompleteness.percentage === 100 && liveCompleteness.total > 0) {
+      notifyKyra({ state: 'celebrating', title: 'Brief Complete!', tip: '100% of requirements are confirmed and ready to export.' })
+    } else if (openQuestionsCount > 0) {
+      notifyKyra({ state: 'guiding', title: 'Clarifications Open', tip: `${openQuestionsCount} question(s) left to reach 100% completeness.` })
+    }
+  }, [project, busy, error, hasContradictionsFlag, liveCompleteness?.percentage, liveCompleteness?.total, openQuestionsCount])
+
   if (!project) {
     return (
       <main className="mx-auto max-w-7xl px-5 py-8">
@@ -162,7 +194,6 @@ export default function Result() {
     )
   }
 
-  const reqs = project.requirements || []
   const confirmedCount = reqs.filter((r) => r.classification === 'Confirmed').length
   const unclearCount = reqs.filter((r) => r.classification === 'Unclear').length
   const missingCount = reqs.filter((r) => r.classification === 'Missing').length

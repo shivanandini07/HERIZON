@@ -4,9 +4,10 @@ import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { motion, AnimatePresence } from 'motion/react'
 import { ArrowDown, ArrowRight } from 'lucide-react'
-import Mascot from './Mascot'
+import Kyra3D from './Kyra3D'
 import MagneticButton from './MagneticButton'
 import { useTheme } from '../context/ThemeContext'
+import { useSound } from '../context/SoundContext'
 
 gsap.registerPlugin(ScrollTrigger)
 
@@ -28,6 +29,7 @@ export default function OpeningCinematic() {
   const paperRightRef = useRef(null)
   const navigate = useNavigate()
   const { animationsPaused } = useTheme()
+  const { playChime, playTransition } = useSound()
 
   const [kyraIdx, setKyraIdx] = useState(0)
   const [enteringApp, setEnteringApp] = useState(false)
@@ -61,38 +63,44 @@ export default function OpeningCinematic() {
       })
 
       if (introOverlayRef.current && introActive) {
-        // Full-screen Casa di Solare-inspired Intro Curtain
+        // Slow, deliberate Casa di Solare-inspired Intro Curtain: Organic Forest -> Futuristic AI Universe
         tl.fromTo(
           '.intro-kyra',
-          { opacity: 0, scale: 0.7, y: 36, filter: 'blur(12px)' },
-          { opacity: 1, scale: 1, y: 0, filter: 'blur(0px)', duration: 1.35 }
+          { opacity: 0, scale: 0.72, y: 36, filter: 'blur(12px)' },
+          { opacity: 1, scale: 1, y: 0, filter: 'blur(0px)', duration: 1.8 }
         )
+          .fromTo(
+            '.intro-ai-grid',
+            { opacity: 0, scale: 0.9 },
+            { opacity: 0.45, scale: 1, duration: 1.6 },
+            0.9
+          )
           .fromTo(
             '.intro-letter',
             { yPercent: 120, opacity: 0, filter: 'blur(8px)', letterSpacing: '0.5em' },
-            { yPercent: 0, opacity: 1, filter: 'blur(0px)', letterSpacing: '0.28em', duration: 0.95, stagger: 0.055 },
-            0.55
+            { yPercent: 0, opacity: 1, filter: 'blur(0px)', letterSpacing: '0.28em', duration: 1.1, stagger: 0.065 },
+            0.85
           )
           .fromTo(
             '.intro-tagline',
             { opacity: 0, y: 12 },
-            { opacity: 1, y: 0, duration: 0.8 },
-            1.25
+            { opacity: 1, y: 0, duration: 0.9 },
+            1.65
           )
           .to(
             introOverlayRef.current,
             {
               clipPath: 'circle(0% at 50% 50%)',
               opacity: 0,
-              duration: 1.05,
+              duration: 1.25,
               ease: 'expo.inOut',
             },
-            2.35
+            3.25
           )
       }
 
       // Main Hero Stage Choreography
-      const heroStart = introOverlayRef.current && introActive ? 2.85 : 0.1
+      const heroStart = introOverlayRef.current && introActive ? 3.85 : 0.1
       tl.fromTo(
         portalRef.current,
         { clipPath: 'circle(16% at 50% 44%)', scale: 0.93, opacity: 0.5 },
@@ -208,36 +216,47 @@ export default function OpeningCinematic() {
       ref={sectionRef}
       className="relative flex min-h-screen flex-col items-center justify-center overflow-x-clip px-5 pb-14 pt-8"
     >
-      {/* Full-Screen Cinematic Opening Curtain */}
+      {/* Full-Screen Cinematic Opening Curtain: Organic Forest -> AI Universe */}
       <AnimatePresence>
         {introActive && (
           <div
             ref={introOverlayRef}
             style={{ clipPath: 'circle(100% at 50% 50%)' }}
-            className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#102F27] px-6 text-center text-[#F2EBDD]"
+            className="fixed inset-0 z-50 flex flex-col items-center justify-center overflow-hidden bg-[#102F27] px-6 text-center text-[#F2EBDD]"
           >
+            {/* Organic Forest Atmosphere */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute h-[420px] w-[420px] rounded-full opacity-30 blur-3xl"
-              style={{ background: 'radial-gradient(circle, #B08A4F 0%, #185844 55%, transparent 75%)' }}
+              className="pointer-events-none absolute h-[460px] w-[460px] rounded-full opacity-35 blur-3xl"
+              style={{ background: 'radial-gradient(circle, #B08A4F 0%, #185844 55%, transparent 78%)' }}
+            />
+            {/* Futuristic AI Universe Horizon Grid */}
+            <div
+              aria-hidden="true"
+              className="intro-ai-grid pointer-events-none absolute inset-0 opacity-0"
+              style={{
+                backgroundImage:
+                  'radial-gradient(circle at 50% 45%, rgba(176,138,79,0.22), transparent 55%), linear-gradient(to right, rgba(120,148,127,0.12) 1px, transparent 1px), linear-gradient(to bottom, rgba(120,148,127,0.12) 1px, transparent 1px)',
+                backgroundSize: '100% 100%, 48px 48px, 48px 48px',
+              }}
             />
             <div className="intro-kyra relative z-10">
-              <Mascot size={146} state="happy" trackCursor />
+              <Kyra3D size={190} state="happy" assemble trackCursor />
             </div>
-            <div className="relative z-10 mt-6 flex flex-wrap justify-center gap-1.5 font-display text-2xl font-bold tracking-[0.28em] text-[#B08A4F] sm:text-4xl">
+            <div className="relative z-10 mt-4 flex flex-wrap justify-center gap-1.5 font-display text-2xl font-bold tracking-[0.28em] text-[#B08A4F] sm:text-4xl">
               {BRAND_LETTERS.map((ch, idx) => (
                 <span key={idx} className="inline-block overflow-hidden">
                   <span className="intro-letter inline-block">{ch}</span>
                 </span>
               ))}
             </div>
-            <p className="intro-tagline relative z-10 mt-4 text-sm tracking-widest text-[#F2EBDD]/80 uppercase">
-              Clarity Before Development
+            <p className="intro-tagline relative z-10 mt-4 text-sm uppercase tracking-widest text-[#F2EBDD]/80">
+              From Organic Thought to AI Clarity
             </p>
             <button
               type="button"
               onClick={handleSkipIntro}
-              className="relative z-10 mt-8 rounded-full border border-[#B08A4F]/40 px-4 py-1.5 text-xs font-semibold text-[#F2EBDD]/75 hover:border-[#B08A4F] hover:text-[#F2EBDD]"
+              className="relative z-10 mt-8 rounded-full border border-[#B08A4F]/45 px-5 py-1.5 text-xs font-semibold text-[#F2EBDD]/80 transition hover:border-[#B08A4F] hover:text-[#F2EBDD]"
             >
               Skip Intro
             </button>
@@ -285,17 +304,20 @@ export default function OpeningCinematic() {
           <div
             ref={kyraWrapRef}
             data-cursor="illustration"
-            onClick={() => setKyraIdx((i) => (i + 1) % KYRA_STATES.length)}
+            onClick={() => {
+              setKyraIdx((i) => (i + 1) % KYRA_STATES.length)
+              playChime(587.33, 0.2)
+            }}
             title="Click Kyra to interact"
             className="flex cursor-pointer flex-col items-center"
           >
-            <Mascot
-              size={168}
+            <Kyra3D
+              size={188}
               state={enteringApp ? 'celebrating' : currentKyra.state}
               message={currentKyra.bubble}
             />
             <span className="mt-1 font-mono text-[10px] uppercase tracking-widest text-gold/85">
-              Click Kyra • {currentKyra.state}
+              Click 3D Kyra • {currentKyra.state}
             </span>
           </div>
 
@@ -320,7 +342,10 @@ export default function OpeningCinematic() {
 
         <div className="opening-actions mt-8 flex flex-wrap items-center justify-center gap-4">
           <MagneticButton
-            onClick={handleEnterApp}
+            onClick={() => {
+              playTransition()
+              handleEnterApp()
+            }}
             className="inline-flex items-center gap-2 rounded-full bg-emerald-primary px-7 py-3.5 text-sm font-bold text-bg shadow-lg transition-all hover:opacity-95"
           >
             Enter BriefReady

@@ -2,6 +2,7 @@ import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import { MotionConfig } from 'motion/react'
 import { ThemeProvider } from './context/ThemeContext'
+import { SoundProvider } from './context/SoundContext'
 import Site from './layouts/Site'
 import Landing from './pages/Landing'
 import Workspace from './pages/Workspace'
@@ -12,20 +13,22 @@ import './styles/index.css'
 
 createRoot(document.getElementById('root')).render(
   <ThemeProvider>
-    <MotionConfig reducedMotion="user">
-      <BrowserRouter>
-        <Routes>
-          <Route element={<Site />}>
-            <Route path="/" element={<Landing />} />
-            <Route path="/app" element={<Workspace />} />
-            <Route path="/result/:id" element={<Result />} />
-            <Route path="/project/:id" element={<Result />} />
-            <Route path="/history" element={<History />} />
-            <Route path="/settings" element={<Settings />} />
-            <Route path="*" element={<Landing />} />
-          </Route>
-        </Routes>
-      </BrowserRouter>
-    </MotionConfig>
+    <SoundProvider>
+      <MotionConfig reducedMotion="user">
+        <BrowserRouter>
+          <Routes>
+            <Route element={<Site />}>
+              <Route path="/" element={<Landing />} />
+              <Route path="/app" element={<Workspace />} />
+              <Route path="/result/:id" element={<Result />} />
+              <Route path="/project/:id" element={<Result />} />
+              <Route path="/history" element={<History />} />
+              <Route path="/settings" element={<Settings />} />
+              <Route path="*" element={<Landing />} />
+            </Route>
+          </Routes>
+        </BrowserRouter>
+      </MotionConfig>
+    </SoundProvider>
   </ThemeProvider>
 )

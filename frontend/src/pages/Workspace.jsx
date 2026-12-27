@@ -14,6 +14,7 @@ import {
   Upload,
 } from 'lucide-react'
 import CompletenessMeter, { resolveKyraStatus } from '../components/CompletenessMeter'
+import { notifyKyra } from '../components/KyraCompanion'
 import Mascot from '../components/Mascot'
 import useRecorder from '../hooks/useRecorder'
 import { analyzeStream, api, fileForm } from '../services/api'
@@ -194,6 +195,7 @@ export default function Workspace() {
     try {
       setAiProgress({ stage: 'Understanding Input', percent: 5 })
       setBusyStage('Understanding Input...')
+      notifyKyra({ state: 'analysing', title: 'Kyra Analysing', tip: 'Reading your request and extracting evidence-backed requirements...' })
       const result = await analyzeStream(
         {
           title: title.trim() || 'Untitled Project',
@@ -206,9 +208,11 @@ export default function Workspace() {
           setBusyStage(`${stage} (${percent}%)`)
         }
       )
+      notifyKyra({ state: 'celebrating', title: 'Analysis Ready', tip: 'Requirements extracted! Opening your project workspace.' })
       navigate(`/result/${result.id}`)
     } catch (err) {
       setError(err.message)
+      notifyKyra({ state: 'error', title: 'Analysis Interrupted', tip: err.message })
       setBusyStage('')
       setAiProgress(null)
     }
