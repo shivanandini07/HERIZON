@@ -4,19 +4,36 @@ import Mascot from './Mascot'
 import { useTheme } from '../context/ThemeContext'
 
 /**
- * Exact 3D Kyra matching the supplied BriefReady reference:
- * - Warm Ivory (#F4ECDD) rounded head & document-shaped torso
- * - Deep Screen Green (#1B4338) glossy visor with illuminated ivory eyes & smile
- * - Forest Green (#3E695B) top cap, ear pods, twin side antennae, chest checkmark,
- *   bottom-right curled page corner, and arms
- * - Gold (#C8A24A) center antenna orb & shoulder accents
- * - Supports progressive component-by-component assembly + golden particle gathering
+ * 3D Kyra matching the 4-view turnaround (Front, Right Profile, Back, Left Profile):
+ * - Interactive 360° pointer/touch drag rotation with inertia
+ * - Genuine facial rig: eyebrows, eye arches/pupils, expressive mouth, head tilts, gestures, blinking
+ * - All 11 emotional states: idle, curious, listening, thinking, confused, concerned,
+ *   understanding, happy, confident, excited, proud (plus analysing/guiding/error/celebrating aliases)
  */
+const EMOTION_MAP = {
+  idle: { browY: 0, browTilt: 0, eyeScaleY: 1, eyeOpen: 0.35, mouthCurve: 1, headTilt: 0, bounce: 0.06 },
+  curious: { browY: 0.045, browTilt: 0.18, eyeScaleY: 1.15, eyeOpen: 1, mouthCurve: 0.7, headTilt: 0.14, bounce: 0.08 },
+  listening: { browY: 0.03, browTilt: 0.08, eyeScaleY: 1.1, eyeOpen: 1, mouthCurve: 0.4, headTilt: -0.1, bounce: 0.05 },
+  thinking: { browY: -0.02, browTilt: -0.22, eyeScaleY: 0.75, eyeOpen: 0.85, mouthCurve: 0.15, headTilt: 0.12, bounce: 0.04 },
+  analysing: { browY: -0.02, browTilt: -0.2, eyeScaleY: 0.8, eyeOpen: 0.9, mouthCurve: 0.2, headTilt: 0.1, bounce: 0.04 },
+  confused: { browY: 0.03, browTilt: 0.35, eyeScaleY: 0.9, eyeOpen: 0.95, mouthCurve: -0.45, headTilt: 0.2, bounce: 0.05 },
+  concerned: { browY: 0.02, browTilt: -0.32, eyeScaleY: 0.92, eyeOpen: 1, mouthCurve: -0.6, headTilt: -0.14, bounce: 0.04 },
+  understanding: { browY: 0.04, browTilt: 0.05, eyeScaleY: 1.05, eyeOpen: 0.85, mouthCurve: 0.95, headTilt: 0.05, bounce: 0.08 },
+  happy: { browY: 0.035, browTilt: 0.05, eyeScaleY: 1, eyeOpen: 0.2, mouthCurve: 1.15, headTilt: 0.04, bounce: 0.09 },
+  confident: { browY: 0.02, browTilt: -0.1, eyeScaleY: 0.95, eyeOpen: 0.75, mouthCurve: 1.0, headTilt: -0.04, bounce: 0.07 },
+  excited: { browY: 0.06, browTilt: 0.12, eyeScaleY: 1.2, eyeOpen: 0.25, mouthCurve: 1.35, headTilt: 0.06, bounce: 0.16 },
+  proud: { browY: 0.045, browTilt: -0.06, eyeScaleY: 1.05, eyeOpen: 0.2, mouthCurve: 1.25, headTilt: -0.06, bounce: 0.11 },
+  celebrating: { browY: 0.06, browTilt: 0.1, eyeScaleY: 1.15, eyeOpen: 0.2, mouthCurve: 1.3, headTilt: 0.05, bounce: 0.15 },
+  guiding: { browY: 0.03, browTilt: 0.1, eyeScaleY: 1.05, eyeOpen: 0.9, mouthCurve: 0.9, headTilt: 0.08, bounce: 0.07 },
+  error: { browY: -0.02, browTilt: -0.35, eyeScaleY: 0.85, eyeOpen: 1, mouthCurve: -0.8, headTilt: -0.15, bounce: 0.03 },
+}
+
 export default function Kyra3D({
   state = 'idle',
   size = 160,
   trackCursor = true,
   assemble = false,
+  interactive360 = true,
   className = '',
   message = '',
   onClick,
@@ -51,9 +68,9 @@ export default function Kyra3D({
 
     const scene = new THREE.Scene()
     const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 50)
-    camera.position.set(0, -0.08, 6.2)
+    camera.position.set(0, -0.06, 6.25)
 
-    // Studio lighting in exact BriefReady palette
+    // Controlled studio lighting in exact BriefReady palette
     const ambient = new THREE.AmbientLight(0xf4ecdd, 1.15)
     scene.add(ambient)
     const keyLight = new THREE.DirectionalLight(0xf4ecdd, 1.35)
@@ -67,7 +84,7 @@ export default function Kyra3D({
     scene.add(forestFill)
 
     // Exact Palette Materials
-    const matIvory = new THREE.MeshStandardMaterial({ color: 0xf4ecdd, roughness: 0.36, metalness: 0.04 })
+    const matIvory = new THREE.MeshStandardMaterial({ color: 0xf4ecdd, roughness: 0.35, metalness: 0.04 })
     const matForest = new THREE.MeshStandardMaterial({ color: 0x3e695b, roughness: 0.38, metalness: 0.1 })
     const matVisor = new THREE.MeshStandardMaterial({ color: 0x1b4338, roughness: 0.18, metalness: 0.18 })
     const matGold = new THREE.MeshStandardMaterial({
@@ -113,11 +130,11 @@ export default function Kyra3D({
     visor.position.set(0, -0.02, 0.76)
     headGroup.add(visor)
 
-    // Forest Green Top Cap (#3E695B)
-    const capGeo = new THREE.SphereGeometry(0.54, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.4)
-    capGeo.scale(1.15, 0.38, 0.88)
+    // Forest Green Top Cap (#3E695B) matching back & profile turnaround
+    const capGeo = new THREE.SphereGeometry(0.56, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.42)
+    capGeo.scale(1.16, 0.38, 1.05)
     const cap = new THREE.Mesh(capGeo, matForest)
-    cap.position.set(0, 0.74, 0)
+    cap.position.set(0, 0.74, -0.04)
     headGroup.add(cap)
 
     // Side Ear Pods (#3E695B)
@@ -149,21 +166,39 @@ export default function Kyra3D({
     rightTip.position.set(1.2, 0.54, 0)
     headGroup.add(leftStem, leftTip, rightStem, rightTip)
 
-    // Illuminated Happy Curved Eyes & Smile (#F4ECDD)
+    // Eyebrows (#F4ECDD) for genuine emotion blending
+    const browGeo = new THREE.CapsuleGeometry(0.022, 0.14, 4, 8)
+    browGeo.rotateZ(Math.PI / 2)
+    const leftBrow = new THREE.Mesh(browGeo, matEye)
+    leftBrow.position.set(-0.34, 0.24, 0.91)
+    const rightBrow = new THREE.Mesh(browGeo, matEye)
+    rightBrow.position.set(0.34, 0.24, 0.91)
+    headGroup.add(leftBrow, rightBrow)
+
+    // Eyes: both Happy Arches and Open Glowing Eyes for smooth expression morphing
     const eyesGroup = new THREE.Group()
-    eyesGroup.position.set(0, 0.06, 0.9)
-    const archGeo = new THREE.TorusGeometry(0.13, 0.035, 10, 20, Math.PI)
-    const leftEye = new THREE.Mesh(archGeo, matEye)
-    leftEye.position.set(-0.34, 0, 0)
-    const rightEye = new THREE.Mesh(archGeo, matEye)
-    rightEye.position.set(0.34, 0, 0)
-    eyesGroup.add(leftEye, rightEye)
+    eyesGroup.position.set(0, 0.05, 0.9)
+    const archGeo = new THREE.TorusGeometry(0.125, 0.034, 10, 20, Math.PI)
+    const leftArch = new THREE.Mesh(archGeo, matEye)
+    leftArch.position.set(-0.34, 0, 0)
+    const rightArch = new THREE.Mesh(archGeo, matEye)
+    rightArch.position.set(0.34, 0, 0)
+
+    const openEyeGeo = new THREE.SphereGeometry(0.105, 16, 16)
+    openEyeGeo.scale(0.95, 1.15, 0.4)
+    const leftOpen = new THREE.Mesh(openEyeGeo, matEye)
+    leftOpen.position.set(-0.34, 0.02, 0)
+    const rightOpen = new THREE.Mesh(openEyeGeo, matEye)
+    rightOpen.position.set(0.34, 0.02, 0)
+
+    eyesGroup.add(leftArch, rightArch, leftOpen, rightOpen)
     headGroup.add(eyesGroup)
 
-    const smileGeo = new THREE.TorusGeometry(0.13, 0.032, 10, 20, Math.PI)
+    // Expressive Mouth
+    const smileGeo = new THREE.TorusGeometry(0.125, 0.03, 10, 20, Math.PI)
     const mouth = new THREE.Mesh(smileGeo, matEye)
     mouth.rotation.z = Math.PI
-    mouth.position.set(0, -0.14, 0.9)
+    mouth.position.set(0, -0.15, 0.9)
     headGroup.add(mouth)
 
     // --- DOCUMENT TORSO GROUP ---
@@ -171,7 +206,6 @@ export default function Kyra3D({
     torsoGroup.position.set(0, -0.68, 0)
     kyraGroup.add(torsoGroup)
 
-    // Rounded Ivory Document Body (#F4ECDD)
     const bodyShape = new THREE.Shape()
     const bw = 0.64
     const bh = 0.62
@@ -191,7 +225,7 @@ export default function Kyra3D({
     const body = new THREE.Mesh(bodyGeo, matIvory)
     torsoGroup.add(body)
 
-    // Signature Raised Forest Green Checkmark (#3E695B) on chest
+    // Raised Forest Green Checkmark (#3E695B) on chest
     const checkCurve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(-0.24, 0.02, 0.36),
       new THREE.Vector3(-0.04, -0.18, 0.36),
@@ -201,12 +235,12 @@ export default function Kyra3D({
     const checkmark = new THREE.Mesh(checkGeo, matForest)
     torsoGroup.add(checkmark)
 
-    // Signature Curled Page Corner (#3E695B) at bottom-right
-    const curlGeo = new THREE.ConeGeometry(0.24, 0.34, 16)
+    // Curled Page Corner (#3E695B) visible from front, right profile, and back
+    const curlGeo = new THREE.ConeGeometry(0.25, 0.38, 18)
     curlGeo.rotateZ(Math.PI * 0.72)
-    curlGeo.rotateX(0.35)
+    curlGeo.rotateX(0.28)
     const curlCorner = new THREE.Mesh(curlGeo, matForest)
-    curlCorner.position.set(0.56, -0.52, 0.18)
+    curlCorner.position.set(0.54, -0.5, 0.06)
     torsoGroup.add(curlCorner)
 
     // Arms (#3E695B) with Gold Shoulder Accents (#C8A24A)
@@ -232,25 +266,25 @@ export default function Kyra3D({
 
     torsoGroup.add(leftArmGroup, rightArmGroup)
 
-    // Golden Particles for Assembly Silhouette (#C8A24A)
-    const pCount = 64
+    // Golden Assembly Particles (only active during assemble=true)
+    const pCount = assemble ? 56 : 0
     const pPos = new Float32Array(pCount * 3)
     const pTarget = new Float32Array(pCount * 3)
     for (let i = 0; i < pCount; i++) {
       const a = (i / pCount) * Math.PI * 2
-      const r = 1.65 + (i % 4) * 0.22
+      const r = 1.65 + (i % 4) * 0.2
       pTarget[i * 3] = Math.cos(a) * r
       pTarget[i * 3 + 1] = Math.sin(a * 2) * 0.55
       pTarget[i * 3 + 2] = Math.sin(a) * r * 0.65
-      pPos[i * 3] = pTarget[i * 3] * (assemble ? 2.4 : 1)
-      pPos[i * 3 + 1] = pTarget[i * 3 + 1] * (assemble ? 2.4 : 1)
-      pPos[i * 3 + 2] = pTarget[i * 3 + 2] * (assemble ? 2.4 : 1)
+      pPos[i * 3] = pTarget[i * 3] * 2.4
+      pPos[i * 3 + 1] = pTarget[i * 3 + 1] * 2.4
+      pPos[i * 3 + 2] = pTarget[i * 3 + 2] * 2.4
     }
     const pGeo = new THREE.BufferGeometry()
     pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3))
     const pMat = new THREE.PointsMaterial({ color: 0xc8a24a, size: 0.07, transparent: true, opacity: 0.85 })
-    const particles = new THREE.Points(pGeo, pMat)
-    kyraGroup.add(particles)
+    const particles = assemble ? new THREE.Points(pGeo, pMat) : null
+    if (particles) kyraGroup.add(particles)
 
     // Progressive component assembly targets
     const assemblyParts = [
@@ -276,23 +310,46 @@ export default function Kyra3D({
       kyraGroup.rotation.y = -0.55
     }
 
-    let targetRotX = 0
-    let targetRotY = 0
+    // 360° Interactive Drag + Head Tracking State
+    let dragRotY = 0
+    let dragRotX = 0
+    let isDragging = false
+    let lastPtrX = 0
+    let lastPtrY = 0
+    let targetHeadX = 0
+    let targetHeadY = 0
     let eyeOffsetX = 0
     let eyeOffsetY = 0
 
+    const onPtrDown = (e) => {
+      if (!interactive360) return
+      isDragging = true
+      lastPtrX = e.clientX
+      lastPtrY = e.clientY
+    }
+    const onPtrUp = () => {
+      isDragging = false
+    }
     const onMove = (e) => {
+      if (isDragging && interactive360) {
+        dragRotY += (e.clientX - lastPtrX) * 0.012
+        dragRotX = Math.max(-0.45, Math.min(0.45, dragRotX + (e.clientY - lastPtrY) * 0.008))
+        lastPtrX = e.clientX
+        lastPtrY = e.clientY
+      }
       if (!trackCursor) return
       const rect = el.getBoundingClientRect()
       const cx = rect.left + rect.width / 2
       const cy = rect.top + rect.height / 2
       const dx = Math.max(-1, Math.min(1, (e.clientX - cx) / 280))
       const dy = Math.max(-1, Math.min(1, (e.clientY - cy) / 280))
-      targetRotY = dx * 0.36
-      targetRotX = dy * 0.2
+      targetHeadY = dx * 0.34
+      targetHeadX = dy * 0.18
       eyeOffsetX = dx * 0.08
-      eyeOffsetY = -dy * 0.06
+      eyeOffsetY = -dy * 0.055
     }
+    el.addEventListener('pointerdown', onPtrDown)
+    window.addEventListener('pointerup', onPtrUp)
     window.addEventListener('pointermove', onMove, { passive: true })
 
     let raf = 0
@@ -302,19 +359,18 @@ export default function Kyra3D({
     const tick = () => {
       raf = requestAnimationFrame(tick)
       const t = clock.getElapsedTime()
-      const st = stateRef.current
+      const st = pokedRef.current ? 'happy' : stateRef.current
+      const emo = EMOTION_MAP[st] || EMOTION_MAP.idle
       const isBusy = st === 'thinking' || st === 'analysing' || st === 'processing'
-      const isHappy = pokedRef.current || st === 'happy' || st === 'celebrating' || st === 'completion'
-      const isError = st === 'error'
-      const isConfused = st === 'confused'
+      const isHappy = pokedRef.current || st === 'happy' || st === 'excited' || st === 'proud' || st === 'celebrating'
 
-      // Progressive Assembly + Particle Gathering + Eye Illumination
-      if (assemble) {
+      if (assemble && particles) {
         const pAttr = pGeo.attributes.position
         for (let i = 0; i < pCount * 3; i++) {
           pAttr.array[i] += (pTarget[i] - pAttr.array[i]) * 0.05
         }
         pAttr.needsUpdate = true
+        particles.rotation.y = t * 0.45
 
         assemblyParts.forEach((p, idx) => {
           if (t >= p.delay) {
@@ -323,70 +379,83 @@ export default function Kyra3D({
           }
         })
 
-        // Eyes illuminate after assembly (~1.9s) and Kyra turns toward visitor
         if (t > 1.9) {
           matEye.opacity += (1 - matEye.opacity) * 0.08
-          kyraGroup.rotation.y += (0 - kyraGroup.rotation.y) * 0.06
+          kyraGroup.rotation.y += (dragRotY - kyraGroup.rotation.y) * 0.06
         }
+      } else {
+        // Smooth 360° interactive rotation
+        kyraGroup.rotation.y += (dragRotY - kyraGroup.rotation.y) * 0.12
+        kyraGroup.rotation.x += (dragRotX - kyraGroup.rotation.x) * 0.12
       }
 
-      // Natural breathing & celebratory bounce
+      // Breathing & emotional bounce
       kyraGroup.position.y = pokedRef.current
         ? Math.abs(Math.sin(t * 9)) * 0.22
-        : st === 'celebrating'
-          ? Math.sin(t * 4.2) * 0.12
-          : Math.sin(t * 1.6) * 0.07
+        : Math.sin(t * (isHappy ? 3.2 : 1.6)) * emo.bounce
 
-      // Head tracking + contextual emotion tilt
-      const goalY = isBusy ? Math.sin(t * 2.2) * 0.22 : targetRotY
-      const goalX = isBusy ? Math.cos(t * 1.6) * 0.08 : targetRotX
-      const goalZ = isConfused ? 0.14 : isError ? -0.1 : 0
+      // Head tracking + emotional tilt
+      const goalY = isBusy ? Math.sin(t * 2.2) * 0.22 : targetHeadY
+      const goalX = isBusy ? Math.cos(t * 1.6) * 0.08 : targetHeadX
       headGroup.rotation.y += (goalY - headGroup.rotation.y) * 0.1
       headGroup.rotation.x += (goalX - headGroup.rotation.x) * 0.1
-      headGroup.rotation.z += (goalZ - headGroup.rotation.z) * 0.1
+      headGroup.rotation.z += (emo.headTilt - headGroup.rotation.z) * 0.08
 
-      // Wave gesture when happy / greeting
-      rightArmGroup.rotation.z = isHappy
-        ? -0.28 + Math.sin(t * 5.2) * 0.35
-        : -0.28 + Math.sin(t * 1.6) * 0.06
-      leftArmGroup.rotation.z = 0.28 - Math.sin(t * 1.6) * 0.06
+      // Eyebrow expression blending
+      leftBrow.position.y += (0.23 + emo.browY - leftBrow.position.y) * 0.12
+      rightBrow.position.y += (0.23 + emo.browY - rightBrow.position.y) * 0.12
+      leftBrow.rotation.z += (emo.browTilt - leftBrow.rotation.z) * 0.12
+      rightBrow.rotation.z += ((st === 'confused' ? emo.browTilt : -emo.browTilt) - rightBrow.rotation.z) * 0.12
 
-      // Eye movement & natural blink
-      eyesGroup.position.x += ((isBusy ? Math.sin(t * 4) * 0.06 : eyeOffsetX) - eyesGroup.position.x) * 0.18
-      eyesGroup.position.y += (0.06 + eyeOffsetY - eyesGroup.position.y) * 0.18
+      // Eye open/arch morph + tracking + blinking
+      const openAmt = emo.eyeOpen
+      leftOpen.scale.set(openAmt > 0.5 ? 1 : 0.01, openAmt > 0.5 ? emo.eyeScaleY : 0.01, 1)
+      rightOpen.scale.set(openAmt > 0.5 ? 1 : 0.01, openAmt > 0.5 ? emo.eyeScaleY : 0.01, 1)
+      leftArch.scale.setScalar(openAmt <= 0.5 ? 1 : 0.01)
+      rightArch.scale.setScalar(openAmt <= 0.5 ? 1 : 0.01)
+
+      eyesGroup.position.x += ((isBusy ? Math.sin(t * 4) * 0.055 : eyeOffsetX) - eyesGroup.position.x) * 0.18
+      eyesGroup.position.y += (0.05 + eyeOffsetY - eyesGroup.position.y) * 0.18
 
       if (t > nextBlink) {
         const blinkPhase = t - nextBlink
         if (blinkPhase < 0.14) {
-          const sy = Math.max(0.1, Math.abs(Math.cos((blinkPhase / 0.14) * Math.PI)))
-          leftEye.scale.y = sy
-          rightEye.scale.y = sy
+          const sy = Math.max(0.08, Math.abs(Math.cos((blinkPhase / 0.14) * Math.PI)))
+          eyesGroup.scale.y = sy
         } else {
-          leftEye.scale.y = 1
-          rightEye.scale.y = 1
+          eyesGroup.scale.y = 1
           nextBlink = t + 2.6 + Math.random() * 2.4
         }
       }
 
-      mouth.scale.x = isHappy ? 1.2 : isBusy ? 0.72 : 1.0
-      mouth.rotation.z = isError ? 0 : Math.PI
-      matGold.emissiveIntensity = isBusy ? 0.65 + Math.sin(t * 6) * 0.35 : 0.35
-      matEye.color.setHex(isError ? 0xc8a24a : 0xf4ecdd)
+      // Expressive mouth & gestures
+      mouth.scale.x += (Math.max(0.55, Math.abs(emo.mouthCurve)) - mouth.scale.x) * 0.12
+      mouth.scale.y += ((emo.mouthCurve < 0 ? -0.8 : 1) - mouth.scale.y) * 0.12
+      rightArmGroup.rotation.z = isHappy
+        ? -0.28 + Math.sin(t * 5.0) * 0.34
+        : -0.28 + Math.sin(t * 1.6) * 0.06
+      leftArmGroup.rotation.z = 0.28 - Math.sin(t * 1.6) * 0.06
 
-      particles.rotation.y = t * (isBusy ? 1.1 : 0.35)
+      matGold.emissiveIntensity = isBusy ? 0.65 + Math.sin(t * 6) * 0.35 : 0.35
+      matEye.color.setHex(st === 'error' ? 0xc8a24a : 0xf4ecdd)
+
       renderer.render(scene, camera)
     }
     tick()
 
     return () => {
       cancelAnimationFrame(raf)
+      el.removeEventListener('pointerdown', onPtrDown)
+      window.removeEventListener('pointerup', onPtrUp)
       window.removeEventListener('pointermove', onMove)
       headGeo.dispose()
       visorGeo.dispose()
       capGeo.dispose()
       earGeo.dispose()
       sideStemGeo.dispose()
+      browGeo.dispose()
       archGeo.dispose()
+      openEyeGeo.dispose()
       smileGeo.dispose()
       bodyGeo.dispose()
       checkGeo.dispose()
@@ -403,7 +472,7 @@ export default function Kyra3D({
       renderer.dispose()
       if (renderer.domElement.parentNode === el) el.removeChild(renderer.domElement)
     }
-  }, [size, trackCursor, assemble, animationsPaused])
+  }, [size, trackCursor, assemble, interactive360, animationsPaused])
 
   const handleClick = () => {
     setPoked(true)
@@ -419,6 +488,7 @@ export default function Kyra3D({
     <div
       data-cursor="mascot"
       onClick={handleClick}
+      title={interactive360 ? 'Drag to rotate 360° • Click to interact' : undefined}
       className={`relative inline-flex flex-col items-center select-none ${className}`}
     >
       {message && (
@@ -431,7 +501,7 @@ export default function Kyra3D({
         role="img"
         aria-label={`Kyra 3D AI companion (${state})`}
         style={{ width: size, height: size }}
-        className="cursor-pointer drop-shadow-[0_14px_30px_rgba(27,67,56,0.4)]"
+        className="cursor-grab active:cursor-grabbing drop-shadow-[0_14px_30px_rgba(27,67,56,0.4)]"
       />
     </div>
   )

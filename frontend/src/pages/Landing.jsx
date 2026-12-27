@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef } from 'react'
 import { motion } from 'motion/react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
@@ -19,6 +19,7 @@ import ScrollStory from '../components/ScrollStory'
 import SignatureSequence from '../components/SignatureSequence'
 import StackedFlashcards from '../components/StackedFlashcards'
 import MagneticButton from '../components/MagneticButton'
+import { notifyKyra } from '../components/KyraCompanion'
 import { ctaPrimary } from '../layouts/Site'
 import { useTheme } from '../context/ThemeContext'
 
@@ -141,47 +142,75 @@ export default function Landing() {
         },
       })
 
-      // Distinct section-specific scroll transitions
-      // 1. Home -> Explore (BeachHack progressive depth reveal)
-      gsap.from('.transition-explore', {
-        y: 64,
-        scale: 0.94,
-        rotateX: 6,
-        opacity: 0,
-        duration: 1.0,
-        ease: 'expo.out',
-        scrollTrigger: { trigger: '.transition-explore', start: 'top 86%', once: true },
-      })
+      // Continuous, reversible chapter-to-chapter transitions + contextual Kyra emotions
+      const chapterEmotion = (trigger, state, title, tip) => {
+        ScrollTrigger.create({
+          trigger,
+          start: 'top 62%',
+          end: 'bottom 38%',
+          onEnter: () => notifyKyra({ state, title, tip }),
+          onEnterBack: () => notifyKyra({ state, title, tip }),
+        })
+      }
 
-      // 2. Example Transformation (BriefReady fragment convergence)
-      gsap.from('.transition-transform', {
-        x: -44,
-        scale: 0.96,
-        opacity: 0,
-        duration: 0.95,
-        ease: 'power3.out',
-        scrollTrigger: { trigger: '.transition-transform', start: 'top 85%', once: true },
-      })
+      chapterEmotion('#explore', 'curious', 'Chapter 02 • Explore', 'Watching vague client input transform into clear requirements.')
+      chapterEmotion('#scroll-story', 'listening', 'Product Story', 'Listening closely as raw messages become structured clarity.')
+      chapterEmotion('#transform-seq', 'understanding', 'Example Transformation', 'Thinking through evidence, then celebrating confirmed clarity!')
+      chapterEmotion('#how', 'curious', 'How It Works • Stacked Deck', 'Attentive through every step from capture to export.')
+      chapterEmotion('#features', 'confident', 'Capabilities', 'Built for real requirements engineering with zero silent assumptions.')
+      chapterEmotion('#about', 'proud', 'Chapter 06 • Final Brief', 'Proud and ready! Let’s assemble your verified brief.')
 
-      // 3. Capabilities & Requirements Engineering (Casa di Solare architectural arch reveal)
-      gsap.from('.transition-capabilities', {
-        clipPath: 'inset(12% 4% 0% 4% round 32px)',
-        y: 48,
-        opacity: 0,
-        duration: 1.05,
-        ease: 'expo.out',
-        scrollTrigger: { trigger: '.transition-capabilities', start: 'top 85%', once: true },
-      })
+      // 1. Home -> Explore (Reversible progressive depth reveal)
+      gsap.fromTo(
+        '.transition-explore',
+        { y: 56, scale: 0.95, opacity: 0.25 },
+        {
+          y: 0,
+          scale: 1,
+          opacity: 1,
+          ease: 'power2.out',
+          scrollTrigger: { trigger: '.transition-explore', start: 'top 92%', end: 'top 42%', scrub: 0.7 },
+        }
+      )
 
-      // 4. Chapter 06 Final Brief (Requirement fragments assemble into complete brief)
-      gsap.from('.transition-final', {
-        scale: 0.92,
-        y: 52,
-        opacity: 0,
-        duration: 1.0,
-        ease: 'expo.out',
-        scrollTrigger: { trigger: '.transition-final', start: 'top 86%', once: true },
-      })
+      // 2. Example Transformation (Reversible fragment convergence)
+      gsap.fromTo(
+        '.transition-transform',
+        { x: -36, scale: 0.96, opacity: 0.3 },
+        {
+          x: 0,
+          scale: 1,
+          opacity: 1,
+          ease: 'power2.out',
+          scrollTrigger: { trigger: '.transition-transform', start: 'top 92%', end: 'top 44%', scrub: 0.7 },
+        }
+      )
+
+      // 3. Capabilities (Reversible architectural reveal)
+      gsap.fromTo(
+        '.transition-capabilities',
+        { y: 48, scale: 0.96, opacity: 0.3 },
+        {
+          y: 0,
+          scale: 1,
+          opacity: 1,
+          ease: 'power2.out',
+          scrollTrigger: { trigger: '.transition-capabilities', start: 'top 92%', end: 'top 44%', scrub: 0.7 },
+        }
+      )
+
+      // 4. Chapter 06 Final Brief (Reversible fragment assembly)
+      gsap.fromTo(
+        '.transition-final',
+        { scale: 0.93, y: 44, opacity: 0.3 },
+        {
+          scale: 1,
+          y: 0,
+          opacity: 1,
+          ease: 'power2.out',
+          scrollTrigger: { trigger: '.transition-final', start: 'top 92%', end: 'top 48%', scrub: 0.7 },
+        }
+      )
 
       gsap.utils.toArray('.stagger-grid').forEach((grid) => {
         const cards = grid.querySelectorAll('.stagger-card')
@@ -233,7 +262,7 @@ export default function Landing() {
         </div>
 
         {/* Chapter 5: Example Transformation — Fragment Convergence */}
-        <section className="transition-transform mx-auto max-w-7xl px-5 py-10">
+        <section id="transform-seq" className="transition-transform mx-auto max-w-7xl px-5 py-10">
           <SignatureSequence />
         </section>
 

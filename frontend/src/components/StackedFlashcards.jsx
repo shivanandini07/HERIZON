@@ -128,8 +128,8 @@ export default function StackedFlashcards() {
                 transform: `translate3d(0, ${translateY}px, ${-Math.max(0, offset) * 40}px) scale(${scale}) rotateX(${rotateX}deg)`,
                 pointerEvents: isPast ? 'none' : 'auto',
               }}
-              className={`glass-panel absolute inset-x-0 top-0 cursor-pointer rounded-3xl border p-6 transition-all duration-500 ease-out md:p-9 ${
-                offset === 0 ? 'border-gold/55 shadow-[0_24px_60px_rgba(16,47,39,0.45)]' : 'border-emerald-primary/25'
+              className={`absolute inset-x-0 top-0 cursor-pointer rounded-3xl border bg-[#1B4338]/95 p-6 text-[#F4ECDD] backdrop-blur-md transition-all duration-500 ease-out md:p-9 ${
+                offset === 0 ? 'border-[#C8A24A]/70 shadow-[0_24px_60px_rgba(16,47,39,0.55)]' : 'border-[#3E695B]/60'
               }`}
             >
               <div className="flex flex-wrap items-center justify-between gap-3">
