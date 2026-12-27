@@ -63,44 +63,51 @@ export default function OpeningCinematic() {
       })
 
       if (introOverlayRef.current && introActive) {
-        // Slow, deliberate Casa di Solare-inspired Intro Curtain: Organic Forest -> Futuristic AI Universe
+        // Exact 8-step Casa di Solare-inspired Intro Sequence:
+        // 1-2. Monumental curved forest-green door opens with #C8A24A gold illumination
+        // 3. Camera travels through the opening
+        // 4-6. Golden particles gather, Kyra's 3D components assemble, eyes illuminate
+        // 7-8. Timed introduction & seamless reveal of homepage
         tl.fromTo(
-          '.intro-kyra',
-          { opacity: 0, scale: 0.72, y: 36, filter: 'blur(12px)' },
-          { opacity: 1, scale: 1, y: 0, filter: 'blur(0px)', duration: 1.8 }
+          '.intro-door-arch',
+          { scale: 0.92, opacity: 0 },
+          { scale: 1, opacity: 1, duration: 0.9 }
         )
+          .to('.intro-door-left', { xPercent: -102, rotateY: -22, duration: 1.5, ease: 'expo.inOut' }, 0.7)
+          .to('.intro-door-right', { xPercent: 102, rotateY: 22, duration: 1.5, ease: 'expo.inOut' }, 0.7)
+          .fromTo('.intro-door-arch', { scale: 1 }, { scale: 2.3, opacity: 0, duration: 1.4, ease: 'expo.in' }, 1.2)
           .fromTo(
-            '.intro-ai-grid',
-            { opacity: 0, scale: 0.9 },
-            { opacity: 0.45, scale: 1, duration: 1.6 },
-            0.9
+            '.intro-kyra',
+            { opacity: 0, scale: 0.75, y: 24 },
+            { opacity: 1, scale: 1, y: 0, duration: 1.4 },
+            1.4
           )
           .fromTo(
             '.intro-letter',
-            { yPercent: 120, opacity: 0, filter: 'blur(8px)', letterSpacing: '0.5em' },
-            { yPercent: 0, opacity: 1, filter: 'blur(0px)', letterSpacing: '0.28em', duration: 1.1, stagger: 0.065 },
-            0.85
+            { yPercent: 120, opacity: 0, letterSpacing: '0.5em' },
+            { yPercent: 0, opacity: 1, letterSpacing: '0.28em', duration: 1.0, stagger: 0.055 },
+            2.4
           )
           .fromTo(
             '.intro-tagline',
             { opacity: 0, y: 12 },
-            { opacity: 1, y: 0, duration: 0.9 },
-            1.65
+            { opacity: 1, y: 0, duration: 0.8 },
+            3.1
           )
           .to(
             introOverlayRef.current,
             {
               clipPath: 'circle(0% at 50% 50%)',
               opacity: 0,
-              duration: 1.25,
+              duration: 1.15,
               ease: 'expo.inOut',
             },
-            3.25
+            4.5
           )
       }
 
       // Main Hero Stage Choreography
-      const heroStart = introOverlayRef.current && introActive ? 3.85 : 0.1
+      const heroStart = introOverlayRef.current && introActive ? 5.05 : 0.1
       tl.fromTo(
         portalRef.current,
         { clipPath: 'circle(16% at 50% 44%)', scale: 0.93, opacity: 0.5 },
@@ -216,47 +223,46 @@ export default function OpeningCinematic() {
       ref={sectionRef}
       className="relative flex min-h-screen flex-col items-center justify-center overflow-x-clip px-5 pb-14 pt-8"
     >
-      {/* Full-Screen Cinematic Opening Curtain: Organic Forest -> AI Universe */}
+      {/* Full-Screen Cinematic Opening: Curved Forest-Green Architectural Door -> Kyra Assembly */}
       <AnimatePresence>
         {introActive && (
           <div
             ref={introOverlayRef}
-            style={{ clipPath: 'circle(100% at 50% 50%)' }}
-            className="fixed inset-0 z-50 flex flex-col items-center justify-center overflow-hidden bg-[#102F27] px-6 text-center text-[#F2EBDD]"
+            style={{ clipPath: 'circle(100% at 50% 50%)', perspective: 1400 }}
+            className="fixed inset-0 z-50 flex flex-col items-center justify-center overflow-hidden bg-gradient-to-b from-[#1B4338] to-[#3E695B] px-6 text-center text-[#F4ECDD]"
           >
-            {/* Organic Forest Atmosphere */}
+            {/* Golden Illumination Behind Architectural Door */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute h-[460px] w-[460px] rounded-full opacity-35 blur-3xl"
-              style={{ background: 'radial-gradient(circle, #B08A4F 0%, #185844 55%, transparent 78%)' }}
+              className="pointer-events-none absolute h-[460px] w-[460px] rounded-full opacity-40 blur-3xl"
+              style={{ background: 'radial-gradient(circle, #C8A24A 0%, #3E695B 55%, transparent 78%)' }}
             />
-            {/* Futuristic AI Universe Horizon Grid */}
-            <div
-              aria-hidden="true"
-              className="intro-ai-grid pointer-events-none absolute inset-0 opacity-0"
-              style={{
-                backgroundImage:
-                  'radial-gradient(circle at 50% 45%, rgba(176,138,79,0.22), transparent 55%), linear-gradient(to right, rgba(120,148,127,0.12) 1px, transparent 1px), linear-gradient(to bottom, rgba(120,148,127,0.12) 1px, transparent 1px)',
-                backgroundSize: '100% 100%, 48px 48px, 48px 48px',
-              }}
-            />
-            <div className="intro-kyra relative z-10">
-              <Kyra3D size={190} state="happy" assemble trackCursor />
+
+            {/* Monumental Curved Architectural Door Panels */}
+            <div className="intro-door-arch pointer-events-none absolute inset-0 flex items-center justify-center">
+              <div className="relative flex h-[78vh] w-[min(86vw,540px)] overflow-hidden rounded-t-[280px] border-2 border-[#C8A24A]/65 shadow-[0_0_80px_rgba(200,162,74,0.28)]">
+                <div className="intro-door-left h-full w-1/2 border-r border-[#C8A24A]/55 bg-[#1B4338]" />
+                <div className="intro-door-right h-full w-1/2 border-l border-[#C8A24A]/55 bg-[#1B4338]" />
+              </div>
             </div>
-            <div className="relative z-10 mt-4 flex flex-wrap justify-center gap-1.5 font-display text-2xl font-bold tracking-[0.28em] text-[#B08A4F] sm:text-4xl">
+
+            <div className="intro-kyra relative z-10">
+              <Kyra3D size={210} state="happy" assemble trackCursor />
+            </div>
+            <div className="relative z-10 mt-3 flex flex-wrap justify-center gap-1.5 font-display text-2xl font-bold tracking-[0.28em] text-[#C8A24A] sm:text-4xl">
               {BRAND_LETTERS.map((ch, idx) => (
                 <span key={idx} className="inline-block overflow-hidden">
                   <span className="intro-letter inline-block">{ch}</span>
                 </span>
               ))}
             </div>
-            <p className="intro-tagline relative z-10 mt-4 text-sm uppercase tracking-widest text-[#F2EBDD]/80">
-              From Organic Thought to AI Clarity
+            <p className="intro-tagline relative z-10 mt-3 text-sm uppercase tracking-widest text-[#F4ECDD]/85">
+              Meet Kyra — Clarity Before Development
             </p>
             <button
               type="button"
               onClick={handleSkipIntro}
-              className="relative z-10 mt-8 rounded-full border border-[#B08A4F]/45 px-5 py-1.5 text-xs font-semibold text-[#F2EBDD]/80 transition hover:border-[#B08A4F] hover:text-[#F2EBDD]"
+              className="relative z-10 mt-7 rounded-full border border-[#C8A24A]/50 px-5 py-1.5 text-xs font-semibold text-[#F4ECDD]/85 transition hover:border-[#C8A24A] hover:text-[#F4ECDD]"
             >
               Skip Intro
             </button>

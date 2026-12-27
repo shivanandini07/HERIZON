@@ -141,20 +141,46 @@ export default function Landing() {
         },
       })
 
-      // Chapter clip-path & depth transitions
-      gsap.utils.toArray('.chapter-reveal').forEach((section) => {
-        gsap.from(section, {
-          y: 40,
-          scale: 0.97,
-          opacity: 0,
-          duration: 0.9,
-          ease: 'expo.out',
-          scrollTrigger: {
-            trigger: section,
-            start: 'top 84%',
-            once: true,
-          },
-        })
+      // Distinct section-specific scroll transitions
+      // 1. Home -> Explore (BeachHack progressive depth reveal)
+      gsap.from('.transition-explore', {
+        y: 64,
+        scale: 0.94,
+        rotateX: 6,
+        opacity: 0,
+        duration: 1.0,
+        ease: 'expo.out',
+        scrollTrigger: { trigger: '.transition-explore', start: 'top 86%', once: true },
+      })
+
+      // 2. Example Transformation (BriefReady fragment convergence)
+      gsap.from('.transition-transform', {
+        x: -44,
+        scale: 0.96,
+        opacity: 0,
+        duration: 0.95,
+        ease: 'power3.out',
+        scrollTrigger: { trigger: '.transition-transform', start: 'top 85%', once: true },
+      })
+
+      // 3. Capabilities & Requirements Engineering (Casa di Solare architectural arch reveal)
+      gsap.from('.transition-capabilities', {
+        clipPath: 'inset(12% 4% 0% 4% round 32px)',
+        y: 48,
+        opacity: 0,
+        duration: 1.05,
+        ease: 'expo.out',
+        scrollTrigger: { trigger: '.transition-capabilities', start: 'top 85%', once: true },
+      })
+
+      // 4. Chapter 06 Final Brief (Requirement fragments assemble into complete brief)
+      gsap.from('.transition-final', {
+        scale: 0.92,
+        y: 52,
+        opacity: 0,
+        duration: 1.0,
+        ease: 'expo.out',
+        scrollTrigger: { trigger: '.transition-final', start: 'top 86%', once: true },
       })
 
       gsap.utils.toArray('.stagger-grid').forEach((grid) => {
@@ -190,8 +216,8 @@ export default function Landing() {
         {/* Chapter 1: Home — Full-screen Kyra Intro & Letter-by-Letter Reveal */}
         <OpeningCinematic />
 
-        {/* Chapter 2: Explore — Interactive Guided Journey */}
-        <section id="explore" className="chapter-reveal mx-auto max-w-7xl px-5 py-16">
+        {/* Chapter 2: Explore — BeachHack Progressive Scroll Reveal */}
+        <section id="explore" className="transition-explore mx-auto max-w-7xl px-5 py-16 [perspective:1200px]">
           <div id="demo" className="mb-8 max-w-2xl">
             <p className="text-xs font-bold uppercase tracking-wider text-gold">Chapter 02 • Explore</p>
             <h2 className="mt-2 font-display text-3xl font-bold text-text-main md:text-4xl">
@@ -206,16 +232,16 @@ export default function Landing() {
           <ScrollStory />
         </div>
 
-        {/* Chapter 5: Clarification & Refinement Sequence */}
-        <section className="chapter-reveal mx-auto max-w-7xl px-5 py-10">
+        {/* Chapter 5: Example Transformation — Fragment Convergence */}
+        <section className="transition-transform mx-auto max-w-7xl px-5 py-10">
           <SignatureSequence />
         </section>
 
         {/* Stacked How It Works Flashcards */}
         <StackedFlashcards />
 
-        {/* Capabilities */}
-        <section id="features" className="chapter-reveal mx-auto max-w-7xl px-5 py-16">
+        {/* Capabilities — Architectural Reveal */}
+        <section id="features" className="transition-capabilities mx-auto max-w-7xl px-5 py-16">
           <div className="mb-10 max-w-2xl">
             <p className="text-xs font-bold uppercase tracking-wider text-gold">Capabilities</p>
             <h2 className="mt-2 font-display text-3xl font-bold text-text-main md:text-4xl">
@@ -244,8 +270,8 @@ export default function Landing() {
           </div>
         </section>
 
-        {/* Chapter 6: Final Brief CTA */}
-        <section id="about" className="chapter-reveal mx-auto max-w-7xl px-5 py-16">
+        {/* Chapter 6: Final Brief — Fragment Assembly */}
+        <section id="about" className="transition-final mx-auto max-w-7xl px-5 py-16">
           <div className="glass-panel grid items-center gap-8 rounded-3xl p-8 md:grid-cols-12 md:p-12">
             <div className="md:col-span-8">
               <p className="text-xs font-bold uppercase tracking-wider text-gold">Chapter 06 • Final Brief</p>

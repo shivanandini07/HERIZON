@@ -50,10 +50,10 @@ void main() {
   float fresnel = pow(1.0 - max(dot(vNormal, vViewDir), 0.0), 2.2);
   float light = clamp(dot(vNormal, normalize(vec3(0.4, 0.6, 0.7))) * 0.5 + 0.5, 0.0, 1.0);
 
-  vec3 forest = vec3(0.094, 0.345, 0.267); // #185844
-  vec3 sage   = vec3(0.471, 0.580, 0.498); // #78947F
-  vec3 gold   = vec3(0.690, 0.541, 0.310); // #B08A4F
-  vec3 ivory  = vec3(0.949, 0.922, 0.867); // #F2EBDD
+  vec3 forest = vec3(0.106, 0.263, 0.220); // #1B4338 Deep Screen Green
+  vec3 sage   = vec3(0.243, 0.412, 0.357); // #3E695B Forest Green
+  vec3 gold   = vec3(0.784, 0.635, 0.290); // #C8A24A Gold
+  vec3 ivory  = vec3(0.957, 0.925, 0.867); // #F4ECDD Warm Ivory
 
   vec3 body = mix(forest, sage, clamp(vFold * 0.5 + 0.5, 0.0, 1.0) * 0.45);
   body *= 0.75 + 0.35 * light;
@@ -119,6 +119,20 @@ export default function CinematicStage3D({ scrollProgressRef }) {
     echo.scale.set(0.7, 0.55, 0.4)
     stageGroup.add(echo)
 
+    // Flowing curved forest-green architectural arches with subtle gold detailing
+    const archGeo = new THREE.TorusGeometry(2.6, 0.035, 16, 80, Math.PI * 1.15)
+    const archMat = new THREE.MeshBasicMaterial({ color: 0x3e695b, transparent: true, opacity: 0.32 })
+    const goldArchMat = new THREE.MeshBasicMaterial({ color: 0xc8a24a, transparent: true, opacity: 0.22 })
+    const arches = []
+    for (let i = 0; i < 4; i++) {
+      const m = new THREE.Mesh(archGeo, i % 2 === 0 ? archMat : goldArchMat)
+      m.position.set(0, -0.4 + i * 0.25, -1.8 - i * 1.6)
+      m.rotation.z = -0.58 + i * 0.14
+      m.scale.setScalar(1.0 + i * 0.24)
+      stageGroup.add(m)
+      arches.push(m)
+    }
+
     let mouseX = 0
     let mouseY = 0
     const onMove = (e) => {
@@ -158,6 +172,9 @@ export default function CinematicStage3D({ scrollProgressRef }) {
       sculpture.rotation.x = Math.sin(t * 0.18) * 0.15 + scroll * 0.5 + mouseY * 0.35
       echo.rotation.y = -t * 0.08 - scroll * Math.PI * 0.7
       echo.rotation.z = scroll * 0.4
+      arches.forEach((a, i) => {
+        a.rotation.y = Math.sin(t * 0.2 + i) * 0.08 + scroll * 0.35
+      })
 
       renderer.render(scene, camera)
     }
@@ -169,6 +186,9 @@ export default function CinematicStage3D({ scrollProgressRef }) {
       window.removeEventListener('resize', onResize)
       foldGeo.dispose()
       foldMat.dispose()
+      archGeo.dispose()
+      archMat.dispose()
+      goldArchMat.dispose()
       renderer.dispose()
       if (renderer.domElement.parentNode === el) {
         el.removeChild(renderer.domElement)
