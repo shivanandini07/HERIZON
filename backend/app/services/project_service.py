@@ -51,10 +51,19 @@ def compute_project_completeness(p: Project) -> dict:
             "unclear": 0,
             "missing": 0,
             "total": 0,
+            "open_questions": 0,
+            "answered_questions": 0,
             "missing_details": [],
             "unclear_details": [],
             "suggestions": ["Submit a project request to begin requirement extraction."],
         }
+
+    questions = p.questions or []
+    linked_answered_req_ids = {
+        q.related_requirement_id
+        for q in questions
+        if q.status == "answered" and q.related_requirement_id
+    }
 
     confirmed = 0
     unclear = 0
@@ -64,7 +73,11 @@ def compute_project_completeness(p: Project) -> dict:
     unclear_details: list[str] = []
 
     for r in reqs:
-        if r.classification == "Confirmed" or r.resolution_status == "resolved":
+        if (
+            r.classification == "Confirmed"
+            or r.resolution_status == "resolved"
+            or (r.id and r.id in linked_answered_req_ids)
+        ):
             confirmed += 1
             earned += 1.0
         elif r.classification == "Unclear":
@@ -75,8 +88,18 @@ def compute_project_completeness(p: Project) -> dict:
             missing += 1
             missing_details.append(r.description)
 
-    pct = max(0, min(100, round((earned / total) * 100)))
-    open_qs = sum(1 for q in (p.questions or []) if q.status == "unanswered")
+    open_qs = sum(1 for q in questions if q.status == "unanswered")
+    answered_qs = sum(1 for q in questions if q.status == "answered")
+    base_ratio = earned / total
+    unlinked_qs = [q for q in questions if not q.related_requirement_id]
+    unlinked_answered = sum(1 for q in unlinked_qs if q.status == "answered")
+    bonus_ratio = (
+        (unlinked_answered / len(unlinked_qs)) * (1.0 - base_ratio) * 0.5
+        if unlinked_qs and unlinked_answered > 0
+        else 0.0
+    )
+
+    pct = max(0, min(100, round((base_ratio + bonus_ratio) * 100)))
 
     suggestions: list[str] = []
     if missing_details:
@@ -102,6 +125,8 @@ def compute_project_completeness(p: Project) -> dict:
         "unclear": unclear,
         "missing": missing,
         "total": total,
+        "open_questions": open_qs,
+        "answered_questions": answered_qs,
         "missing_details": missing_details,
         "unclear_details": unclear_details,
         "suggestions": suggestions,

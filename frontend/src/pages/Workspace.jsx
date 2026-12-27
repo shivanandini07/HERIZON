@@ -13,6 +13,7 @@ import {
   Trash2,
   Upload,
 } from 'lucide-react'
+import CompletenessMeter, { resolveKyraStatus } from '../components/CompletenessMeter'
 import Mascot from '../components/Mascot'
 import useRecorder from '../hooks/useRecorder'
 import { analyzeStream, api, fileForm } from '../services/api'
@@ -233,9 +234,17 @@ export default function Workspace() {
           ? 'Great start! Add screenshots or voice notes if you have them, or click Analyze.'
           : 'Hey! Paste a client message, upload a screenshot, or record a voice note.'
 
+  const isProcessing = Boolean(busyStage || aiProgress)
+  const activeKyraStatus = aiProgress?.stage
+    ? resolveKyraStatus(aiProgress.stage)
+    : busyStage
+      ? resolveKyraStatus(busyStage)
+      : null
+  const meterPercent = aiProgress ? aiProgress.percent : 0
+
   return (
     <main className="mx-auto max-w-5xl px-5 py-8">
-      <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-4">
           <Mascot size={76} state={mascotState} />
           <div>
@@ -251,6 +260,15 @@ export default function Workspace() {
           Saved Projects
         </Link>
       </div>
+
+      <CompletenessMeter
+        percentage={meterPercent}
+        total={0}
+        isProcessing={isProcessing}
+        activeStatus={activeKyraStatus}
+        statusDetail={busyStage || aiProgress?.stage || ''}
+        className="mb-6"
+      />
 
       {recentProjects.length > 0 && (
         <section className="mb-6">

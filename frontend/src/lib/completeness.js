@@ -12,11 +12,19 @@ export function calculateCompleteness(requirements = [], questions = []) {
       unclear: 0,
       missing: 0,
       total: 0,
+      openQuestions: 0,
+      answeredQuestions: 0,
       missingDetails: [],
       unclearDetails: [],
       suggestions: ['Submit a project request to begin requirement extraction.'],
     }
   }
+
+  const linkedAnsweredReqIds = new Set(
+    questions
+      .filter((q) => q.status === 'answered' && q.related_requirement_id)
+      .map((q) => q.related_requirement_id)
+  )
 
   let confirmed = 0
   let unclear = 0
@@ -26,7 +34,11 @@ export function calculateCompleteness(requirements = [], questions = []) {
   const unclearDetails = []
 
   for (const r of requirements) {
-    if (r.classification === 'Confirmed' || r.resolution_status === 'resolved') {
+    if (
+      r.classification === 'Confirmed' ||
+      r.resolution_status === 'resolved' ||
+      (r.id && linkedAnsweredReqIds.has(r.id))
+    ) {
       confirmed += 1
       earned += 1.0
     } else if (r.classification === 'Unclear') {
@@ -39,8 +51,17 @@ export function calculateCompleteness(requirements = [], questions = []) {
     }
   }
 
-  const percentage = Math.max(0, Math.min(100, Math.round((earned / total) * 100)))
   const openQs = questions.filter((q) => q.status === 'unanswered').length
+  const answeredQs = questions.filter((q) => q.status === 'answered').length
+  const baseRatio = earned / total
+  const unlinkedQs = questions.filter((q) => !q.related_requirement_id)
+  const unlinkedAnswered = unlinkedQs.filter((q) => q.status === 'answered').length
+  const bonusRatio =
+    unlinkedQs.length > 0 && unlinkedAnswered > 0
+      ? (unlinkedAnswered / unlinkedQs.length) * (1 - baseRatio) * 0.5
+      : 0
+
+  const percentage = Math.max(0, Math.min(100, Math.round((baseRatio + bonusRatio) * 100)))
 
   const suggestions = []
   if (missingDetails.length > 0) {
@@ -72,6 +93,8 @@ export function calculateCompleteness(requirements = [], questions = []) {
     unclear,
     missing,
     total,
+    openQuestions: openQs,
+    answeredQuestions: answeredQs,
     missingDetails,
     unclearDetails,
     suggestions,

@@ -18,6 +18,7 @@ import {
   Send,
   Trash2,
 } from 'lucide-react'
+import CompletenessMeter, { resolveKyraStatus } from '../components/CompletenessMeter'
 import Mascot from '../components/Mascot'
 import { calculateCompleteness } from '../lib/completeness'
 import { api, downloadExport } from '../services/api'
@@ -132,15 +133,30 @@ export default function Result() {
 
   if (!project) {
     return (
-      <main className="mx-auto max-w-5xl px-5 py-16 text-center">
-        {error ? (
-          <p role="alert" className="font-semibold text-gold">
+      <main className="mx-auto max-w-7xl px-5 py-8">
+        <div className="glass-panel mb-4 rounded-3xl p-5 md:p-6">
+          <div className="flex items-center gap-4">
+            <Mascot size={70} state={error ? 'error' : 'analysing'} />
+            <div>
+              <h1 className="font-display text-2xl font-bold text-text-main md:text-3xl">Project Workspace</h1>
+              <p className="mt-0.5 text-xs font-semibold text-emerald-accent">
+                {error || 'Loading your project analysis...'}
+              </p>
+            </div>
+          </div>
+          <CompletenessMeter
+            percentage={0}
+            total={0}
+            isProcessing={!error}
+            activeStatus="Understanding"
+            statusDetail={error ? '' : 'Loading project completeness from backend...'}
+            className="mt-4"
+          />
+        </div>
+        {error && (
+          <p role="alert" className="text-center font-semibold text-gold">
             {error}
           </p>
-        ) : (
-          <div className="flex flex-col items-center gap-3">
-            <Mascot size={90} state="thinking" message="Loading your project analysis..." />
-          </div>
         )}
       </main>
     )
@@ -150,11 +166,22 @@ export default function Result() {
   const confirmedCount = reqs.filter((r) => r.classification === 'Confirmed').length
   const unclearCount = reqs.filter((r) => r.classification === 'Unclear').length
   const missingCount = reqs.filter((r) => r.classification === 'Missing').length
-  const openQuestions = (project.clarification_questions || []).filter((q) => q.status === 'unanswered')
+  const liveQuestions = (project.clarification_questions || []).map((q) => {
+    const draft = answers[q.id]
+    if (!draft) return q
+    return {
+      ...q,
+      status: draft.status ?? q.status,
+      answer_text: draft.answer_text ?? q.answer_text,
+    }
+  })
+  const openQuestions = liveQuestions.filter((q) => q.status === 'unanswered')
   const hasContradictions = (project.analysis?.contradictions || []).length > 0
 
   const filteredReqs = reqFilter === 'All' ? reqs : reqs.filter((r) => r.classification === reqFilter)
-  const completeness = calculateCompleteness(reqs, project.clarification_questions || [])
+  const completeness = calculateCompleteness(reqs, liveQuestions)
+  const isProcessing = Boolean(busy)
+  const activeKyraStatus = busy ? resolveKyraStatus(busy) : null
 
   const mascotState = busy
     ? 'analysing'
@@ -176,46 +203,62 @@ export default function Result() {
 
   return (
     <main className="mx-auto max-w-7xl px-5 py-8">
-      {/* Header */}
-      <div className="glass-panel mb-6 flex flex-wrap items-center justify-between gap-4 rounded-3xl p-5 md:p-6">
-        <div className="flex items-center gap-4">
-          <Mascot size={70} state={mascotState} />
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-full bg-emerald-primary/15 px-3 py-0.5 text-xs font-bold text-emerald-accent">
-                {project.domain}
-              </span>
-              <span className="rounded-full bg-gold/20 px-3 py-0.5 text-xs font-bold uppercase text-gold">
-                {project.status}
-              </span>
+      {/* Header + Top-Level Live Completeness Meter */}
+      <div className="glass-panel mb-6 rounded-3xl p-5 md:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-4">
+            <Mascot size={70} state={mascotState} />
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="rounded-full bg-emerald-primary/15 px-3 py-0.5 text-xs font-bold text-emerald-accent">
+                  {project.domain}
+                </span>
+                <span className="rounded-full bg-gold/20 px-3 py-0.5 text-xs font-bold uppercase text-gold">
+                  {project.status}
+                </span>
+              </div>
+              <h1 className="mt-1 font-display text-2xl font-bold text-text-main md:text-3xl">{project.title}</h1>
+              <p className="mt-0.5 text-xs font-semibold text-emerald-accent">{mascotMsg}</p>
             </div>
-            <h1 className="mt-1 font-display text-2xl font-bold text-text-main md:text-3xl">{project.title}</h1>
-            <p className="mt-0.5 text-xs font-semibold text-emerald-accent">{mascotMsg}</p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              disabled={Boolean(busy)}
+              onClick={() =>
+                runAction('Re-analyzing requirements...', async () => {
+                  const updated = await api(`/projects/${project.id}/reanalyze`, 'POST')
+                  hydrate(updated)
+                  setNotice('Requirements re-analyzed.')
+                })
+              }
+              className="inline-flex items-center gap-1.5 rounded-full border border-emerald-primary/40 bg-surface px-4 py-2 text-xs font-bold text-emerald-accent hover:bg-surface-elevated disabled:opacity-40"
+            >
+              <RefreshCw className="h-3.5 w-3.5" /> Re-analyze
+            </button>
+            <Link
+              to="/app"
+              className="rounded-full bg-emerald-primary px-4 py-2 text-xs font-bold text-bg hover:bg-emerald-accent"
+            >
+              New Analysis
+            </Link>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          <button
-            type="button"
-            disabled={Boolean(busy)}
-            onClick={() =>
-              runAction('Re-analyzing requirements...', async () => {
-                const updated = await api(`/projects/${project.id}/reanalyze`, 'POST')
-                hydrate(updated)
-                setNotice('Requirements re-analyzed.')
-              })
-            }
-            className="inline-flex items-center gap-1.5 rounded-full border border-emerald-primary/40 bg-surface px-4 py-2 text-xs font-bold text-emerald-accent hover:bg-surface-elevated disabled:opacity-40"
-          >
-            <RefreshCw className="h-3.5 w-3.5" /> Re-analyze
-          </button>
-          <Link
-            to="/app"
-            className="rounded-full bg-emerald-primary px-4 py-2 text-xs font-bold text-bg hover:bg-emerald-accent"
-          >
-            New Analysis
-          </Link>
-        </div>
+        <CompletenessMeter
+          percentage={completeness.percentage}
+          confirmed={completeness.confirmed}
+          unclear={completeness.unclear}
+          missing={completeness.missing}
+          total={completeness.total}
+          openQuestions={completeness.openQuestions}
+          answeredQuestions={completeness.answeredQuestions}
+          isProcessing={isProcessing}
+          activeStatus={activeKyraStatus}
+          statusDetail={busy}
+          className="mt-4"
+        />
       </div>
 
       {/* Summary Metrics */}
@@ -238,27 +281,9 @@ export default function Result() {
         </div>
       </div>
 
-      {/* Project Completeness Meter */}
-      <section className="card-editorial mb-6 rounded-2xl p-5" aria-label="Project Completeness Meter">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-wider text-gold">Project Completeness Meter</p>
-            <p className="mt-0.5 text-xs text-text-muted">
-              Calculated from {completeness.confirmed} confirmed, {completeness.unclear} unclear, and{' '}
-              {completeness.missing} missing requirement(s).
-            </p>
-          </div>
-          <span className="font-display text-2xl font-bold text-emerald-accent">{completeness.percentage}%</span>
-        </div>
-
-        <div className="mt-3 h-2.5 w-full overflow-hidden rounded-full bg-surface-elevated">
-          <div
-            className="h-full rounded-full bg-emerald-primary transition-all duration-500"
-            style={{ width: `${completeness.percentage}%` }}
-          />
-        </div>
-
-        <div className="mt-4 grid gap-4 md:grid-cols-2">
+      {/* Missing Details & Improvement Suggestions */}
+      <section className="card-editorial mb-6 rounded-2xl p-5" aria-label="Completeness Details">
+        <div className="grid gap-4 md:grid-cols-2">
           <div>
             <p className="text-xs font-bold uppercase text-emerald-soft">Missing Details</p>
             {completeness.missingDetails.length === 0 ? (

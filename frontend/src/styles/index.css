@@ -151,3 +151,47 @@ body {
     color: #102F27 !important;
   }
 }
+
+@keyframes br-progress-shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+@keyframes br-progress-slide {
+  0% {
+    transform: translateX(-110%);
+  }
+  100% {
+    transform: translateX(350%);
+  }
+}
+
+.br-progress-active::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(242, 235, 221, 0.35) 50%,
+    transparent 100%
+  );
+  background-size: 200% 100%;
+  animation: br-progress-shimmer 1.6s linear infinite;
+}
+
+.br-progress-indeterminate {
+  animation: br-progress-slide 1.5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .br-progress-active::after,
+  .br-progress-indeterminate {
+    animation: none;
+  }
+}

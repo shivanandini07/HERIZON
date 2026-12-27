@@ -163,7 +163,10 @@ export default function History() {
                   {p.title}
                 </Link>
               )}
-              <div className="mt-2 flex flex-wrap gap-3 text-xs font-semibold text-text-muted">
+              <div className="mt-2 flex flex-wrap items-center gap-3 text-xs font-semibold text-text-muted">
+                <span className="rounded-full bg-emerald-primary/15 px-2.5 py-0.5 font-bold text-emerald-accent">
+                  {p.completeness?.percentage ?? 0}% Complete
+                </span>
                 <span className="text-emerald-accent">{p.confirmed_count} Confirmed</span>
                 <span className="text-gold">{p.unclear_count} Unclear</span>
                 <span className="text-emerald-soft">{p.missing_count} Missing</span>

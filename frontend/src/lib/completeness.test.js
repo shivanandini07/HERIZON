@@ -32,3 +32,16 @@ test('reaches 100% when all requirements are confirmed or resolved', () => {
   assert.equal(res.percentage, 100)
   assert.equal(res.missingDetails.length, 0)
 })
+
+test('immediately increases completeness when clarification questions are answered', () => {
+  const reqs = [
+    { id: 'r1', classification: 'Confirmed', resolution_status: 'resolved', description: 'Product catalog' },
+    { id: 'r2', classification: 'Missing', resolution_status: 'open', description: 'Payment gateway' },
+  ]
+  const before = calculateCompleteness(reqs, [{ id: 'q1', status: 'unanswered', related_requirement_id: 'r2' }])
+  const after = calculateCompleteness(reqs, [{ id: 'q1', status: 'answered', related_requirement_id: 'r2' }])
+  assert.equal(before.percentage, 50)
+  assert.equal(after.percentage, 100)
+  assert.equal(after.answeredQuestions, 1)
+  assert.equal(after.openQuestions, 0)
+})
