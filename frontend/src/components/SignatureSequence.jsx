@@ -89,15 +89,30 @@ export default function SignatureSequence() {
     const ctx = gsap.context(() => {
       ScrollTrigger.create({
         trigger: el,
-        start: 'top top+=88',
-        end: '+=2400',
+        start: 'top top+=84',
+        end: '+=3200',
         pin: true,
-        scrub: 1.1,
+        scrub: 1.2,
         onUpdate: (self) => {
           const idx = Math.min(MILESTONES.length - 1, Math.floor(self.progress * MILESTONES.length))
           setActive(idx)
         },
       })
+
+      gsap.fromTo(
+        '.road-travel-track',
+        { xPercent: 4 },
+        {
+          xPercent: -4,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: el,
+            start: 'top top+=84',
+            end: '+=3200',
+            scrub: 1.2,
+          },
+        }
+      )
     }, wrapRef)
 
     return () => ctx.revert()
@@ -138,7 +153,7 @@ export default function SignatureSequence() {
       </div>
 
       {/* Connected Road Track & Numbered Milestones */}
-      <div className="relative mb-7">
+      <div className="road-travel-track relative mb-7">
         <div className="mb-2 h-2 w-full overflow-hidden rounded-full bg-surface-elevated">
           <div
             className="h-full rounded-full bg-gradient-to-r from-emerald-primary via-emerald-accent to-gold transition-all duration-500"

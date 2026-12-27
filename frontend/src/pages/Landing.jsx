@@ -160,18 +160,37 @@ export default function Landing() {
       chapterEmotion('#features', 'confident', 'Capabilities', 'Built for real requirements engineering with zero silent assumptions.')
       chapterEmotion('#about', 'proud', 'Chapter 06 • Final Brief', 'Proud and ready! Let’s assemble your verified brief.')
 
-      // 1. Home -> Explore (Reversible progressive depth reveal)
+      // 1. Home -> Explore (Oversized letterform portal entrance + purposeful exit)
       gsap.fromTo(
         '.transition-explore',
-        { y: 56, scale: 0.95, opacity: 0.25 },
+        { y: 72, scale: 0.92, opacity: 0.15, rotateX: 8 },
         {
           y: 0,
           scale: 1,
           opacity: 1,
+          rotateX: 0,
           ease: 'power2.out',
-          scrollTrigger: { trigger: '.transition-explore', start: 'top 92%', end: 'top 42%', scrub: 0.7 },
+          scrollTrigger: { trigger: '.transition-explore', start: 'top 95%', end: 'top 38%', scrub: 1.0 },
         }
       )
+      gsap.fromTo(
+        '.explore-heading-reveal',
+        { letterSpacing: '0.14em', fontWeight: 400, scale: 0.93 },
+        {
+          letterSpacing: '-0.02em',
+          fontWeight: 700,
+          scale: 1,
+          ease: 'power2.out',
+          scrollTrigger: { trigger: '#explore', start: 'top 88%', end: 'top 42%', scrub: 1.0 },
+        }
+      )
+      gsap.to('.transition-explore', {
+        y: -28,
+        scale: 0.97,
+        opacity: 0.85,
+        ease: 'none',
+        scrollTrigger: { trigger: '.transition-explore', start: 'bottom 55%', end: 'bottom top', scrub: 0.9 },
+      })
 
       // 2. Explore -> Product Story (Variable typography weight & scale transition)
       gsap.fromTo(
@@ -199,18 +218,24 @@ export default function Landing() {
         }
       )
 
-      // 4. Capabilities (Casa di Solare variable typography + architectural reveal)
+      // 4. Capabilities (Entrance + Variable Typography + Exit)
       gsap.fromTo(
         '.transition-capabilities',
-        { y: 48, scale: 0.96, opacity: 0.3 },
+        { y: 64, scale: 0.93, opacity: 0.15 },
         {
           y: 0,
           scale: 1,
           opacity: 1,
           ease: 'power2.out',
-          scrollTrigger: { trigger: '.transition-capabilities', start: 'top 92%', end: 'top 44%', scrub: 0.7 },
+          scrollTrigger: { trigger: '.transition-capabilities', start: 'top 94%', end: 'top 40%', scrub: 0.9 },
         }
       )
+      gsap.to('.transition-capabilities', {
+        y: -24,
+        scale: 0.97,
+        ease: 'none',
+        scrollTrigger: { trigger: '.transition-capabilities', start: 'bottom 55%', end: 'bottom top', scrub: 0.9 },
+      })
       gsap.fromTo(
         '.capabilities-heading-morph',
         { fontWeight: 400, scale: 0.94 },
@@ -222,18 +247,24 @@ export default function Landing() {
         }
       )
 
-      // 5. Chapter 06 Final Brief (Reversible document unfolding reveal)
+      // 5. Chapter 06 Final Brief (Entrance + Document Unfold + Exit to Footer)
       gsap.fromTo(
         '.transition-final',
-        { scale: 0.93, y: 44, opacity: 0.3 },
+        { scale: 0.9, y: 60, opacity: 0.18 },
         {
           scale: 1,
           y: 0,
           opacity: 1,
           ease: 'power2.out',
-          scrollTrigger: { trigger: '.transition-final', start: 'top 92%', end: 'top 48%', scrub: 0.7 },
+          scrollTrigger: { trigger: '.transition-final', start: 'top 94%', end: 'top 42%', scrub: 0.9 },
         }
       )
+      gsap.to('.transition-final', {
+        y: -18,
+        scale: 0.985,
+        ease: 'none',
+        scrollTrigger: { trigger: '.transition-final', start: 'bottom 65%', end: 'bottom 15%', scrub: 0.8 },
+      })
 
       // 6. Final Brief -> Footer progressive reveal
       gsap.fromTo(
@@ -308,7 +339,7 @@ export default function Landing() {
         <section id="explore" className="transition-explore mx-auto max-w-7xl px-5 py-16 [perspective:1200px]">
           <div id="demo" className="mb-8 max-w-2xl">
             <p className="text-xs font-bold uppercase tracking-wider text-gold">Chapter 02 • Explore</p>
-            <h2 className="mt-2 font-display text-3xl font-bold text-text-main md:text-4xl">
+            <h2 className="explore-heading-reveal mt-2 font-display text-3xl font-bold text-text-main md:text-4xl">
               See How Kyra Reads Between the Lines
             </h2>
           </div>
