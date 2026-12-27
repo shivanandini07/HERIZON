@@ -205,16 +205,15 @@ export default function Landing() {
         }
       )
 
-      // 3. Example Transformation (Reversible road convergence)
+      // 3. Example Transformation (Simple, natural fade + slight upward movement)
       gsap.fromTo(
         '.transition-transform',
-        { x: -36, scale: 0.96, opacity: 0.3 },
+        { y: 28, opacity: 0 },
         {
-          x: 0,
-          scale: 1,
+          y: 0,
           opacity: 1,
           ease: 'power2.out',
-          scrollTrigger: { trigger: '.transition-transform', start: 'top 92%', end: 'top 44%', scrub: 0.7 },
+          scrollTrigger: { trigger: '.transition-transform', start: 'top 88%', end: 'top 52%', scrub: 0.6 },
         }
       )
 

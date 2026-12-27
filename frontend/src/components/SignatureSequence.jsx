@@ -88,10 +88,9 @@ export default function SignatureSequence() {
       const tl = gsap.timeline({
         scrollTrigger: {
           trigger: el,
-          start: 'top top+=82',
-          end: '+=4200',
-          pin: true,
-          scrub: 1.2,
+          start: 'top 82%',
+          end: 'bottom 30%',
+          scrub: 0.6,
           onUpdate: (self) => {
             const idx = Math.min(STAGES.length - 1, Math.floor(self.progress * STAGES.length))
             setStageIdx(idx)
@@ -99,21 +98,9 @@ export default function SignatureSequence() {
         },
       })
 
-      // Continuous spatial camera + golden clarity path + progressive object transformation
       if (path) {
-        tl.to(path, { strokeDashoffset: 0, duration: 6, ease: 'none' }, 0)
+        tl.to(path, { strokeDashoffset: 0, duration: 1, ease: 'none' }, 0)
       }
-
-      // Stage 1 -> 2: Raw message enters, shifts left as Kyra focuses
-      tl.fromTo('.road-raw-quote', { scale: 1.04, y: 14, opacity: 0.9 }, { scale: 0.94, y: -6, duration: 1.2 }, 0)
-        // Stage 3: Confirmed node emerges & locks in
-        .fromTo('.road-node-confirmed', { x: -40, y: 24, scale: 0.82, opacity: 0.15 }, { x: 0, y: 0, scale: 1, opacity: 1, duration: 1.1 }, 1.6)
-        // Stage 4: Unclear node separates with distinct visual contrast
-        .fromTo('.road-node-unclear', { x: -24, y: 30, scale: 0.82, opacity: 0.15 }, { x: 0, y: 0, scale: 1, opacity: 1, duration: 1.1 }, 2.7)
-        // Stage 5: Missing node surfaces
-        .fromTo('.road-node-missing', { x: -16, y: 34, scale: 0.82, opacity: 0.15 }, { x: 0, y: 0, scale: 1, opacity: 1, duration: 1.1 }, 3.8)
-        // Stage 6: Destination Structured Brief converges & settles
-        .fromTo('.road-brief-dest', { scale: 0.88, y: 36, opacity: 0.25 }, { scale: 1, y: 0, opacity: 1, duration: 1.4, ease: 'power2.out' }, 4.7)
     }, wrapRef)
 
     return () => ctx.revert()
