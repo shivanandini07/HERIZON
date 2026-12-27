@@ -154,12 +154,9 @@ export default function Site() {
 
       <footer className="border-t border-gold/20 bg-bg-secondary px-5 py-10 text-text-muted">
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 sm:flex-row">
-          <div className="flex items-center gap-3">
-            <Mascot size={36} state="happy" trackCursor={false} />
-            <div>
-              <p className="font-display text-lg font-bold text-text-main">BriefReady</p>
-              <p className="text-xs text-text-muted">Clarity Before Development. Intelligence Behind Every Decision.</p>
-            </div>
+          <div>
+            <p className="font-display text-lg font-bold text-text-main">BriefReady</p>
+            <p className="text-xs text-text-muted">Clarity Before Development. Intelligence Behind Every Decision.</p>
           </div>
           <div className="flex flex-wrap items-center gap-5 text-sm">
             <a href="/#features" className="hover:text-gold">Features</a>

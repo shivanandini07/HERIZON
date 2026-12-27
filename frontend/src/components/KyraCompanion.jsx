@@ -58,7 +58,6 @@ const ROUTE_GUIDANCE = [
 export default function KyraCompanion() {
   const { pathname } = useLocation()
   const [open, setOpen] = useState(false)
-  const [dismissed, setDismissed] = useState(false)
   const [override, setOverride] = useState(null)
 
   useEffect(() => {
@@ -74,8 +73,6 @@ export default function KyraCompanion() {
     window.addEventListener('kyra:react', onReact)
     return () => window.removeEventListener('kyra:react', onReact)
   }, [])
-
-  if (dismissed) return null
 
   const routeGuide = ROUTE_GUIDANCE.find((g) => g.match.test(pathname)) || ROUTE_GUIDANCE[0]
   const activeState = override?.state || routeGuide.state
@@ -100,8 +97,8 @@ export default function KyraCompanion() {
               </div>
               <button
                 type="button"
-                aria-label="Hide Kyra assistant"
-                onClick={() => setDismissed(true)}
+                aria-label="Close Kyra assistant"
+                onClick={() => setOpen(false)}
                 className="rounded-lg p-1 text-text-muted hover:text-text-main"
               >
                 <X className="h-3.5 w-3.5" />
