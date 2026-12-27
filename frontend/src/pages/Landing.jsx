@@ -217,104 +217,94 @@ export default function Landing() {
         }
       )
 
-      // 4. Capabilities (Entrance + Variable Typography + Exit)
-      gsap.fromTo(
-        '.transition-capabilities',
-        { y: 64, scale: 0.93, opacity: 0.15 },
-        {
-          y: 0,
-          scale: 1,
-          opacity: 1,
-          ease: 'power2.out',
-          scrollTrigger: { trigger: '.transition-capabilities', start: 'top 94%', end: 'top 40%', scrub: 0.9 },
-        }
-      )
-      gsap.to('.transition-capabilities', {
-        y: -24,
-        scale: 0.97,
-        ease: 'none',
-        scrollTrigger: { trigger: '.transition-capabilities', start: 'bottom 55%', end: 'bottom top', scrub: 0.9 },
-      })
+      // 4. Capabilities — THE CAPABILITY PORTAL (Masked typographic focal reveal + progressive emergence)
       gsap.fromTo(
         '.capabilities-heading-morph',
-        { fontWeight: 400, scale: 0.94 },
+        { clipPath: 'inset(0% 0% 100% 0%)', letterSpacing: '0.08em', fontWeight: 400, y: 18 },
         {
+          clipPath: 'inset(0% 0% 0% 0%)',
+          letterSpacing: '-0.02em',
           fontWeight: 700,
-          scale: 1,
+          y: 0,
           ease: 'power2.out',
-          scrollTrigger: { trigger: '#features', start: 'top 86%', end: 'top 48%', scrub: 0.7 },
+          scrollTrigger: { trigger: '#features', start: 'top 86%', end: 'top 50%', scrub: 0.9 },
+        }
+      )
+      gsap.fromTo(
+        '.capability-portal-line',
+        { scaleX: 0, opacity: 0.2 },
+        {
+          scaleX: 1,
+          opacity: 1,
+          ease: 'power2.out',
+          scrollTrigger: { trigger: '#features', start: 'top 84%', end: 'top 48%', scrub: 0.9 },
+        }
+      )
+      gsap.fromTo(
+        '.transition-capabilities .stagger-card',
+        { clipPath: 'inset(14% 0% 0% 0% round 16px)', y: 26, opacity: 0.2 },
+        {
+          clipPath: 'inset(0% 0% 0% 0% round 16px)',
+          y: 0,
+          opacity: 1,
+          stagger: 0.14,
+          ease: 'power2.out',
+          scrollTrigger: { trigger: '#features .stagger-grid', start: 'top 86%', end: 'bottom 68%', scrub: 0.9 },
         }
       )
 
-      // 5. Chapter 06 Final Brief (Entrance + Document Unfold + Exit to Footer)
+      // 5. Chapter 06 Final Brief — THE FINAL UNVEILING (Document uncovering in natural reading order)
       gsap.fromTo(
         '.transition-final',
-        { scale: 0.9, y: 60, opacity: 0.18 },
+        { clipPath: 'inset(0% 0% 82% 0% round 24px)', y: 32, opacity: 0.3 },
         {
-          scale: 1,
+          clipPath: 'inset(0% 0% 0% 0% round 24px)',
           y: 0,
           opacity: 1,
           ease: 'power2.out',
-          scrollTrigger: { trigger: '.transition-final', start: 'top 94%', end: 'top 42%', scrub: 0.9 },
+          scrollTrigger: { trigger: '.transition-final', start: 'top 88%', end: 'top 44%', scrub: 1.0 },
         }
       )
-      gsap.to('.transition-final', {
-        y: -18,
-        scale: 0.985,
-        ease: 'none',
-        scrollTrigger: { trigger: '.transition-final', start: 'bottom 65%', end: 'bottom 15%', scrub: 0.8 },
-      })
-
-      // 6. Final Brief -> Footer progressive reveal
       gsap.fromTo(
-        '.site-footer-reveal',
-        { y: 24, opacity: 0.45 },
+        '.final-brief-title',
+        { clipPath: 'inset(0% 0% 100% 0%)', y: 16 },
+        {
+          clipPath: 'inset(0% 0% 0% 0%)',
+          y: 0,
+          ease: 'power2.out',
+          scrollTrigger: { trigger: '#about', start: 'top 84%', end: 'top 50%', scrub: 0.9 },
+        }
+      )
+      gsap.fromTo(
+        '.final-brief-subcopy',
+        { y: 14, opacity: 0.15 },
         {
           y: 0,
           opacity: 1,
           ease: 'power2.out',
-          scrollTrigger: { trigger: '.site-footer-reveal', start: 'top 96%', end: 'top 76%', scrub: 0.6 },
+          scrollTrigger: { trigger: '#about', start: 'top 80%', end: 'top 48%', scrub: 0.9 },
         }
       )
-
-      gsap.utils.toArray('.stagger-grid').forEach((grid) => {
-        const cards = grid.querySelectorAll('.stagger-card')
-        if (!cards.length) return
-        gsap.fromTo(
-          cards,
-          { y: 36, scale: 0.95, opacity: 0.2 },
-          {
-            y: 0,
-            scale: 1,
-            opacity: 1,
-            stagger: 0.1,
-            ease: 'power2.out',
-            scrollTrigger: {
-              trigger: grid,
-              start: 'top 88%',
-              end: 'top 42%',
-              scrub: 0.8,
-            },
-          }
-        )
-      })
-
-      // Sequential Final Brief category cards reveal
       gsap.fromTo(
         '.final-brief-cat',
-        { y: 20, scale: 0.94, opacity: 0.25 },
+        { y: 18, opacity: 0.15 },
+        {
+          y: 0,
+          opacity: 1,
+          stagger: 0.14,
+          ease: 'power2.out',
+          scrollTrigger: { trigger: '#about', start: 'top 76%', end: 'top 42%', scrub: 0.9 },
+        }
+      )
+      gsap.fromTo(
+        '.final-brief-cta',
+        { y: 16, scale: 0.95, opacity: 0.2 },
         {
           y: 0,
           scale: 1,
           opacity: 1,
-          stagger: 0.12,
           ease: 'power2.out',
-          scrollTrigger: {
-            trigger: '#about',
-            start: 'top 82%',
-            end: 'top 45%',
-            scrub: 0.8,
-          },
+          scrollTrigger: { trigger: '#about', start: 'top 72%', end: 'top 40%', scrub: 0.9 },
         }
       )
 
@@ -358,13 +348,14 @@ export default function Landing() {
         {/* Stacked How It Works Flashcards */}
         <StackedFlashcards />
 
-        {/* Capabilities — Architectural Reveal */}
+        {/* Capabilities — The Capability Portal */}
         <section id="features" className="transition-capabilities mx-auto max-w-7xl px-5 py-16">
           <div className="mb-10 max-w-2xl">
             <p className="text-xs font-bold uppercase tracking-wider text-gold">Capabilities</p>
             <h2 className="capabilities-heading-morph mt-2 font-display text-3xl font-bold text-text-main md:text-4xl">
               Built for Real Requirements Engineering
             </h2>
+            <div className="capability-portal-line mt-4 h-px w-48 origin-left bg-gradient-to-r from-[#C8A24A] via-[#C8A24A]/60 to-transparent" />
           </div>
           <div className="stagger-grid grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {FEATURES.map((f) => {
@@ -388,15 +379,15 @@ export default function Landing() {
           </div>
         </section>
 
-        {/* Chapter 06: Final Brief — Document Unfolding Reveal */}
+        {/* Chapter 06: Final Brief — The Final Unveiling */}
         <section id="about" className="transition-final mx-auto max-w-7xl px-5 py-16">
           <div className="glass-panel grid items-center gap-8 rounded-3xl border border-gold/30 p-8 md:grid-cols-12 md:p-12">
             <div className="md:col-span-8">
               <p className="text-xs font-bold uppercase tracking-wider text-gold">Chapter 06 • Final Brief</p>
-              <h2 className="mt-2 font-display text-3xl font-bold text-text-main">
+              <h2 className="final-brief-title mt-2 font-display text-3xl font-bold text-text-main">
                 Stop Guessing What the Client Meant.
               </h2>
-              <p className="mt-3 max-w-2xl text-base leading-relaxed text-text-muted">
+              <p className="final-brief-subcopy mt-3 max-w-2xl text-base leading-relaxed text-text-muted">
                 Every verified brief organises Confirmed Requirements, Unclear Information, Missing Details, and
                 Clarification Questions before development begins.
               </p>
@@ -414,7 +405,7 @@ export default function Landing() {
                 ))}
               </div>
             </div>
-            <div className="flex md:col-span-4 md:justify-end">
+            <div className="final-brief-cta flex md:col-span-4 md:justify-end">
               <MagneticButton to="/app" className={ctaPrimary}>
                 Start Your First Brief
                 <ArrowRight className="h-4 w-4" />
