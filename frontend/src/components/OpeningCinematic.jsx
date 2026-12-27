@@ -149,20 +149,36 @@ export default function OpeningCinematic() {
           heroStart + 0.95
         )
 
-      // Stage 4: Home -> Explore (Casa di Solare oversized letterform sweep & mask transition, reversible)
+      // Stage 4: Home -> Explore (Casa di Solare oversized letterform + golden portal sweep, reversible)
       gsap.to('.hero-letter-mask', {
-        scale: 2.2,
-        xPercent: -18,
-        opacity: 0.15,
-        letterSpacing: '0.6em',
+        scale: 2.6,
+        xPercent: -22,
+        opacity: 0.08,
+        letterSpacing: '0.68em',
         ease: 'none',
         scrollTrigger: {
           trigger: sectionRef.current,
           start: 'top top',
           end: 'bottom top',
-          scrub: 0.7,
+          scrub: 1.0,
         },
       })
+
+      gsap.fromTo(
+        '.hero-gold-portal',
+        { scale: 0.85, opacity: 0.25 },
+        {
+          scale: 2.2,
+          opacity: 0,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: sectionRef.current,
+            start: 'top top',
+            end: 'bottom top',
+            scrub: 1.0,
+          },
+        }
+      )
 
       gsap.to(portalRef.current, {
         scale: 0.94,
@@ -290,6 +306,11 @@ export default function OpeningCinematic() {
         ref={portalRef}
         className="glass-panel relative z-10 mx-auto flex w-full max-w-5xl flex-col items-center rounded-[44px] border-gold/35 px-6 py-10 text-center shadow-2xl md:px-14 md:py-12"
       >
+        {/* Subtle Casa di Solare gold portal ring for scroll handoff into Explore */}
+        <div
+          aria-hidden="true"
+          className="hero-gold-portal pointer-events-none absolute -inset-4 rounded-[52px] border border-[#C8A24A]/25"
+        />
         <div
           className="hero-letter-mask flex flex-wrap items-center justify-center gap-1.5 font-display text-xs font-bold tracking-[0.28em] text-gold sm:text-sm"
           style={{ perspective: 600 }}

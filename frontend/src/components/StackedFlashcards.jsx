@@ -52,9 +52,9 @@ export default function StackedFlashcards() {
       ScrollTrigger.create({
         trigger: el,
         start: 'top top+=90',
-        end: '+=1500',
+        end: '+=2200',
         pin: true,
-        scrub: 0.6,
+        scrub: 0.9,
         onUpdate: (self) => {
           const next = Math.min(CARDS.length - 1, Math.floor(self.progress * CARDS.length))
           setActive(next)

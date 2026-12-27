@@ -73,9 +73,9 @@ export default function ScrollStory() {
       ScrollTrigger.create({
         trigger: el,
         start: 'top top+=84',
-        end: '+=1800',
+        end: '+=2400',
         pin: true,
-        scrub: 0.6,
+        scrub: 1.0,
         onUpdate: (self) => {
           const idx = Math.min(STORY_STAGES.length - 1, Math.floor(self.progress * STORY_STAGES.length))
           setActive(idx)

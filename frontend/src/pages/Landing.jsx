@@ -250,19 +250,43 @@ export default function Landing() {
       gsap.utils.toArray('.stagger-grid').forEach((grid) => {
         const cards = grid.querySelectorAll('.stagger-card')
         if (!cards.length) return
-        gsap.from(cards, {
-          y: 30,
-          opacity: 0,
-          duration: 0.7,
-          stagger: 0.08,
-          ease: 'power3.out',
-          scrollTrigger: {
-            trigger: grid,
-            start: 'top 84%',
-            once: true,
-          },
-        })
+        gsap.fromTo(
+          cards,
+          { y: 36, scale: 0.95, opacity: 0.2 },
+          {
+            y: 0,
+            scale: 1,
+            opacity: 1,
+            stagger: 0.1,
+            ease: 'power2.out',
+            scrollTrigger: {
+              trigger: grid,
+              start: 'top 88%',
+              end: 'top 42%',
+              scrub: 0.8,
+            },
+          }
+        )
       })
+
+      // Sequential Final Brief category cards reveal
+      gsap.fromTo(
+        '.final-brief-cat',
+        { y: 20, scale: 0.94, opacity: 0.25 },
+        {
+          y: 0,
+          scale: 1,
+          opacity: 1,
+          stagger: 0.12,
+          ease: 'power2.out',
+          scrollTrigger: {
+            trigger: '#about',
+            start: 'top 82%',
+            end: 'top 45%',
+            scrub: 0.8,
+          },
+        }
+      )
 
       document.fonts?.ready.then(() => ScrollTrigger.refresh())
     }, rootRef)
@@ -353,7 +377,7 @@ export default function Landing() {
                   ['Missing', 'To be confirmed'],
                   ['Questions', 'Client clarifications'],
                 ].map(([label, desc]) => (
-                  <div key={label} className="rounded-xl border border-emerald-primary/30 bg-bg-secondary/70 p-2.5 text-xs">
+                  <div key={label} className="final-brief-cat rounded-xl border border-emerald-primary/30 bg-bg-secondary/70 p-2.5 text-xs">
                     <p className="font-bold text-emerald-accent">{label}</p>
                     <p className="mt-0.5 text-text-muted">{desc}</p>
                   </div>

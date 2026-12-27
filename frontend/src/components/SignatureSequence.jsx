@@ -89,9 +89,10 @@ export default function SignatureSequence() {
     const ctx = gsap.context(() => {
       ScrollTrigger.create({
         trigger: el,
-        start: 'top 75%',
-        end: 'bottom 35%',
-        scrub: 0.6,
+        start: 'top top+=88',
+        end: '+=2400',
+        pin: true,
+        scrub: 1.1,
         onUpdate: (self) => {
           const idx = Math.min(MILESTONES.length - 1, Math.floor(self.progress * MILESTONES.length))
           setActive(idx)
