@@ -8,6 +8,7 @@ import Workspace from './pages/Workspace'
 import Result from './pages/Result'
 import History from './pages/History'
 import Settings from './pages/Settings'
+import ClientReview from './pages/ClientReview'
 import './styles/index.css'
 
 createRoot(document.getElementById('root')).render(
@@ -22,6 +23,7 @@ createRoot(document.getElementById('root')).render(
             <Route path="/project/:id" element={<Result />} />
             <Route path="/history" element={<History />} />
             <Route path="/settings" element={<Settings />} />
+            <Route path="/review/:token" element={<ClientReview />} />
             <Route path="*" element={<Landing />} />
           </Route>
         </Routes>
