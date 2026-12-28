@@ -5,6 +5,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { motion, AnimatePresence } from 'motion/react'
 import { ArrowDown, ArrowRight } from 'lucide-react'
 import Kyra3D from './Kyra3D'
+import IntroWordmark3D from './IntroWordmark3D'
 import MagneticButton from './MagneticButton'
 import { useTheme } from '../context/ThemeContext'
 
@@ -61,31 +62,20 @@ export default function OpeningCinematic() {
       })
 
       if (introOverlayRef.current && introActive) {
-        // Stage A -> B -> C -> D: Closed Door -> Perspective Split -> Camera Entrance -> Kyra Assembly Handoff
-        tl.set('.intro-kyra, .intro-letter, .intro-tagline', { opacity: 0 })
-          .fromTo('.intro-door-arch', { opacity: 1, scale: 1 }, { opacity: 1, scale: 1, duration: 0.45 })
-          .to('.intro-door-left', { xPercent: -105, rotateY: -38, duration: 1.65, ease: 'power3.inOut' }, 0.45)
-          .to('.intro-door-right', { xPercent: 105, rotateY: 38, duration: 1.65, ease: 'power3.inOut' }, 0.45)
-          .to('.intro-door-glow', { opacity: 0.75, scale: 1.15, duration: 1.4, ease: 'power2.out' }, 0.65)
-          .to('.intro-door-arch', { scale: 2.8, opacity: 0, duration: 1.5, ease: 'power2.inOut' }, 1.25)
-          .fromTo(
-            '.intro-kyra',
-            { opacity: 0, scale: 0.85, y: 18 },
-            { opacity: 1, scale: 1, y: 0, duration: 1.35, ease: 'power3.out' },
-            1.65
-          )
-          .fromTo(
-            '.intro-letter',
-            { yPercent: 110, opacity: 0, fontWeight: 400, letterSpacing: '0.48em' },
-            { yPercent: 0, opacity: 1, fontWeight: 700, letterSpacing: '0.28em', duration: 1.1, stagger: 0.055 },
-            2.65
-          )
-          .fromTo(
-            '.intro-tagline',
-            { opacity: 0, y: 12 },
-            { opacity: 1, y: 0, duration: 0.85 },
-            3.35
-          )
+        // 6-Stage Coordinated Cinematic Intro:
+        // 1. Awakening (forest-green atmosphere, gold light, depth particles, camera move)
+        // 2. Kyra Reveal (original 3D Kyra illuminates & assembles)
+        // 3. Brand Transformation (gold light flows into 3D Instrument Serif "BriefReady")
+        // 4. Message Reveal ("From vague ideas to clear direction." + Manrope subcopy)
+        // 5. Final Settlement (unified identity + CTA)
+        // 6. Homepage Handover (smoothly reveals original existing homepage)
+        tl.fromTo('.intro-awakening-glow', { opacity: 0.1, scale: 0.8 }, { opacity: 0.7, scale: 1.1, duration: 1.4 })
+          .fromTo('.intro-kyra', { opacity: 0, scale: 0.82, y: 20 }, { opacity: 1, scale: 1, y: 0, duration: 1.4 }, 0.45)
+          .fromTo('.intro-light-bridge', { scaleY: 0, opacity: 0 }, { scaleY: 1, opacity: 0.9, duration: 0.9 }, 1.65)
+          .fromTo('.intro-wordmark', { opacity: 0, scale: 0.92, y: 16 }, { opacity: 1, scale: 1, y: 0, duration: 1.2 }, 2.15)
+          .fromTo('.intro-headline', { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.95 }, 3.0)
+          .fromTo('.intro-subcopy', { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.85 }, 3.55)
+          .fromTo('.intro-cta-row', { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.75 }, 4.05)
           .to(
             introOverlayRef.current,
             {
@@ -94,12 +84,12 @@ export default function OpeningCinematic() {
               duration: 1.0,
               ease: 'power2.inOut',
             },
-            4.55
+            5.45
           )
       }
 
       // Stage 3: Coordinated Hero Reveal (Kyra -> Headline weight/scale -> Subcopy -> CTA)
-      const heroStart = introOverlayRef.current && introActive ? 4.85 : 0.1
+      const heroStart = introOverlayRef.current && introActive ? 5.65 : 0.1
       tl.fromTo(
         portalRef.current,
         { scale: 0.96, opacity: 0.4 },
@@ -245,49 +235,63 @@ export default function OpeningCinematic() {
       ref={sectionRef}
       className="relative flex min-h-screen flex-col items-center justify-center overflow-x-clip px-5 pb-14 pt-8"
     >
-      {/* Full-Screen Cinematic Opening: Closed Door -> Perspective Split -> Camera Entrance -> Kyra Assembly */}
+      {/* 6-Stage Cinematic 3D Intro Overlay — unmounts cleanly on completion/skip */}
       <AnimatePresence>
         {introActive && (
           <div
             ref={introOverlayRef}
-            style={{ perspective: 1400 }}
-            className="fixed inset-0 z-50 flex flex-col items-center justify-center overflow-hidden bg-[#102F27]/95 px-6 text-center text-[#F4ECDD]"
+            className="fixed inset-0 z-50 flex flex-col items-center justify-center overflow-hidden bg-gradient-to-b from-[#0E2821] via-[#102F27] to-[#1B4338] px-5 text-center text-[#F4ECDD]"
           >
-            {/* Golden Illumination Revealed as Doors Part */}
             <div
               aria-hidden="true"
-              className="intro-door-glow pointer-events-none absolute h-[480px] w-[480px] rounded-full opacity-15 blur-3xl"
-              style={{ background: 'radial-gradient(circle, #C8A24A 0%, #3E695B 55%, transparent 78%)' }}
+              className="intro-awakening-glow pointer-events-none absolute h-[480px] w-[480px] rounded-full opacity-35 blur-3xl"
+              style={{ background: 'radial-gradient(circle, rgba(200,162,74,0.45) 0%, rgba(62,105,91,0.35) 55%, transparent 78%)' }}
             />
 
-            {/* Monumental Curved Architectural Door Panels (Closed -> Parting with 3D Perspective) */}
-            <div className="intro-door-arch pointer-events-none absolute inset-0 flex items-center justify-center" style={{ perspective: 1200 }}>
-              <div className="relative flex h-[80vh] w-[min(88vw,560px)] overflow-hidden rounded-t-[280px] border-2 border-[#C8A24A]/65 shadow-[0_0_80px_rgba(200,162,74,0.28)]">
-                <div className="intro-door-left h-full w-1/2 origin-left border-r border-[#C8A24A]/55 bg-[#1B4338]" />
-                <div className="intro-door-right h-full w-1/2 origin-right border-l border-[#C8A24A]/55 bg-[#1B4338]" />
-              </div>
+            <div className="intro-kyra relative z-10">
+              <Kyra3D size={196} state="happy" assemble trackCursor interactive360 />
             </div>
 
-            <div className="intro-kyra relative z-10">
-              <Kyra3D size={210} state="happy" assemble trackCursor />
+            <div
+              aria-hidden="true"
+              className="intro-light-bridge relative z-10 my-1 h-8 w-px origin-top bg-gradient-to-b from-[#D9B664] via-[#C8A24A]/70 to-transparent"
+            />
+
+            <div className="intro-wordmark relative z-10">
+              <IntroWordmark3D />
             </div>
-            <div className="relative z-10 mt-3 flex flex-wrap justify-center gap-1.5 font-display text-2xl font-bold tracking-[0.28em] text-[#C8A24A] sm:text-4xl">
-              {BRAND_LETTERS.map((ch, idx) => (
-                <span key={idx} className="inline-block overflow-hidden">
-                  <span className="intro-letter inline-block">{ch}</span>
-                </span>
-              ))}
-            </div>
-            <p className="intro-tagline relative z-10 mt-3 text-sm uppercase tracking-widest text-[#F4ECDD]/85">
-              Meet Kyra — Clarity Before Development
-            </p>
-            <button
-              type="button"
-              onClick={handleSkipIntro}
-              className="relative z-10 mt-7 rounded-full border border-[#C8A24A]/50 px-5 py-1.5 text-xs font-semibold text-[#F4ECDD]/85 transition hover:border-[#C8A24A] hover:text-[#F4ECDD]"
+
+            <p
+              className="intro-headline relative z-10 mt-2 max-w-xl text-xl font-semibold tracking-tight text-[#F4ECDD] sm:text-2xl"
+              style={{ fontFamily: '"Manrope", sans-serif' }}
             >
-              Skip Intro
-            </button>
+              From vague ideas to clear direction.
+            </p>
+            <p
+              className="intro-subcopy relative z-10 mt-2 max-w-md text-sm text-[#D8D0C0]"
+              style={{ fontFamily: '"Manrope", sans-serif' }}
+            >
+              Meet Kyra — transforming unstructured client requests into verified, development-ready briefs.
+            </p>
+
+            <div className="intro-cta-row relative z-10 mt-6 flex flex-wrap items-center justify-center gap-3">
+              <button
+                type="button"
+                onClick={handleSkipIntro}
+                className="rounded-full bg-[#C8A24A] px-6 py-2.5 text-xs font-bold text-[#102F27] shadow-lg transition hover:bg-[#D9B664]"
+                style={{ fontFamily: '"Manrope", sans-serif' }}
+              >
+                Enter BriefReady
+              </button>
+              <button
+                type="button"
+                onClick={handleSkipIntro}
+                className="rounded-full border border-[#C8A24A]/50 px-5 py-2.5 text-xs font-semibold text-[#F4ECDD]/85 transition hover:border-[#C8A24A] hover:text-[#F4ECDD]"
+                style={{ fontFamily: '"Manrope", sans-serif' }}
+              >
+                Skip Intro
+              </button>
+            </div>
           </div>
         )}
       </AnimatePresence>
