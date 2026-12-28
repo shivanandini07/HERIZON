@@ -5,7 +5,6 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { motion, AnimatePresence } from 'motion/react'
 import { ArrowDown, ArrowRight } from 'lucide-react'
 import Kyra3D from './Kyra3D'
-import IntroWordmark3D from './IntroWordmark3D'
 import MagneticButton from './MagneticButton'
 import { useTheme } from '../context/ThemeContext'
 
@@ -23,6 +22,9 @@ const KYRA_STATES = [
 export default function OpeningCinematic() {
   const sectionRef = useRef(null)
   const introOverlayRef = useRef(null)
+  const introVideoRef = useRef(null)
+  const introDismissTimerRef = useRef(null)
+  const introDismissStartedRef = useRef(false)
   const portalRef = useRef(null)
   const kyraWrapRef = useRef(null)
   const paperLeftRef = useRef(null)
@@ -42,9 +44,30 @@ export default function OpeningCinematic() {
   })
 
   useEffect(() => {
+    if (!introActive) return undefined
+
+    const header = document.querySelector('header')
+    const overlay = introOverlayRef.current
+    if (!header || !overlay) return undefined
+
+    const updateIntroOffset = () => {
+      overlay.style.top = `${header.getBoundingClientRect().bottom}px`
+    }
+
+    updateIntroOffset()
+    const resizeObserver = new ResizeObserver(updateIntroOffset)
+    resizeObserver.observe(header)
+    window.addEventListener('resize', updateIntroOffset)
+
+    return () => {
+      resizeObserver.disconnect()
+      window.removeEventListener('resize', updateIntroOffset)
+    }
+  }, [introActive])
+
+  useEffect(() => {
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
     if (animationsPaused || reduced) {
-      setIntroActive(false)
       return
     }
 
@@ -55,39 +78,6 @@ export default function OpeningCinematic() {
           ScrollTrigger.refresh()
         },
       })
-
-      if (introOverlayRef.current && introActive) {
-        // Exact 10.5s Luxury Brand-Reveal Sequence:
-        // 0.0-1.5s: Concentrated golden flash at exact centre + volumetric expansion + fragments
-        // 1.5-5.5s: Original 3D Kyra assembles at centre + slow push-in + golden energy sweep
-        // 5.5-7.5s: 3D BRIEFREADY wordmark appears beneath Kyra
-        // 7.5-9.5s: 3D "From Unclear to Unstoppable." tagline appears word-by-word
-        // 9.5-10.5s: Final brand composition holds + ENTER BRIEFREADY button reveals
-        tl.fromTo(
-          '.intro-flash-core',
-          { scale: 0.1, opacity: 0 },
-          { scale: 1.6, opacity: 0.95, duration: 0.55, ease: 'expo.out' },
-          0
-        )
-          .to('.intro-flash-core', { scale: 2.8, opacity: 0.28, duration: 0.95, ease: 'power2.out' }, 0.55)
-          .fromTo('.intro-volumetric', { opacity: 0, scale: 0.7 }, { opacity: 0.45, scale: 1, duration: 1.3 }, 0.2)
-          .fromTo(
-            '.intro-kyra',
-            { opacity: 0, scale: 0.88 },
-            { opacity: 1, scale: 1.04, duration: 2.2, ease: 'power3.out' },
-            1.5
-          )
-          .fromTo(
-            '.intro-energy-ring',
-            { scale: 0.65, opacity: 0 },
-            { scale: 1.35, opacity: 0.85, duration: 0.8, ease: 'power2.out' },
-            4.5
-          )
-          .to('.intro-energy-ring', { scale: 1.7, opacity: 0, duration: 0.7 }, 5.1)
-          .to('.intro-kyra', { scale: 1.0, duration: 0.8, ease: 'power2.out' }, 4.7)
-          .fromTo('.intro-wordmark', { opacity: 0 }, { opacity: 1, duration: 0.4 }, 5.45)
-          .fromTo('.intro-cta-row', { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.7, ease: 'power2.out' }, 9.8)
-      }
 
       // Existing Homepage Hero Reveal (unchanged)
       const heroStart = 0.1
@@ -208,21 +198,36 @@ export default function OpeningCinematic() {
       })
     }, sectionRef)
 
-    return () => ctx.revert()
+    return () => {
+      ctx.revert()
+      if (introDismissTimerRef.current) {
+        clearTimeout(introDismissTimerRef.current)
+      }
+    }
   }, [animationsPaused])
 
-  function handleSkipIntro() {
-    if (introDismissing) return
+  function dismissIntro() {
+    if (introDismissStartedRef.current) return
+    introDismissStartedRef.current = true
+    introVideoRef.current?.pause()
     setIntroDismissing(true)
     try {
       sessionStorage.setItem('briefready-intro-seen', '1')
     } catch {
       // ignore
     }
-    setTimeout(() => {
+    introDismissTimerRef.current = setTimeout(() => {
       setIntroActive(false)
       ScrollTrigger.refresh()
     }, 620)
+  }
+
+  function handleIntroCanPlay() {
+    const video = introVideoRef.current
+    if (!video) return
+    video.play().catch(() => {
+      video.pause()
+    })
   }
 
   function handleEnterApp() {
@@ -241,59 +246,36 @@ export default function OpeningCinematic() {
       ref={sectionRef}
       className="relative flex min-h-screen flex-col items-center justify-center overflow-x-clip px-5 pb-14 pt-8"
     >
-      {/* Cinematic 3D Brand Intro: Golden Flash -> Kyra Assembly -> 3D BRIEFREADY -> 3D Tagline -> ENTER BRIEFREADY */}
+      {/* Exact uploaded BriefReady introduction video */}
       <AnimatePresence>
         {introActive && (
           <div
             ref={introOverlayRef}
-            className={`fixed inset-0 z-50 flex flex-col items-center justify-center overflow-hidden bg-gradient-to-b from-[#0C241D] via-[#102F27] to-[#1B4338] px-4 text-center text-[#F4ECDD] transition-opacity duration-600 ${
+            style={{ top: '65px' }}
+            className={`fixed inset-x-0 bottom-0 z-50 overflow-hidden bg-[#102F27] text-center transition-opacity duration-600 ${
               introDismissing ? 'pointer-events-none opacity-0' : 'opacity-100'
             }`}
           >
-            {/* 0-1.5s Concentrated Central Golden Flash & Volumetric Glow */}
-            <div
-              aria-hidden="true"
-              className="intro-flash-core pointer-events-none absolute left-1/2 top-1/2 h-[340px] w-[340px] -translate-x-1/2 -translate-y-1/2 rounded-full blur-3xl"
-              style={{ background: 'radial-gradient(circle, rgba(217,182,100,0.75) 0%, rgba(200,162,74,0.28) 45%, transparent 72%)' }}
+            <video
+              ref={introVideoRef}
+              src="/BriefReady Intro.mp4"
+              autoPlay
+              muted
+              playsInline
+              controls={false}
+              preload="auto"
+              aria-label="BriefReady introduction"
+              className="absolute inset-0 h-full w-full object-cover"
+              onCanPlay={handleIntroCanPlay}
+              onEnded={dismissIntro}
+              onError={dismissIntro}
             />
-            <div
-              aria-hidden="true"
-              className="intro-volumetric pointer-events-none absolute inset-y-0 w-[min(90vw,520px)] opacity-0"
-              style={{ background: 'linear-gradient(180deg, rgba(200,162,74,0.16) 0%, rgba(62,105,91,0.08) 55%, transparent 90%)' }}
-            />
-
-            {/* Central Axis Brand Composition: 1. Kyra (Central Hero) -> 2. 3D BRIEFREADY -> 3. 3D Tagline */}
-            <div className="relative z-10 flex flex-col items-center justify-center">
-              <div className="intro-kyra relative flex items-center justify-center">
-                <div
-                  aria-hidden="true"
-                  className="intro-energy-ring pointer-events-none absolute h-52 w-52 rounded-full border border-[#D9B664]/65 opacity-0 shadow-[0_0_40px_rgba(217,182,100,0.35)]"
-                />
-                <Kyra3D size={216} state="happy" assemble trackCursor interactive360 />
-              </div>
-
-              <div className="intro-wordmark relative -mt-2">
-                <IntroWordmark3D />
-              </div>
-
-              <div className="intro-cta-row mt-4 flex items-center justify-center">
-                <button
-                  type="button"
-                  onClick={handleSkipIntro}
-                  className="rounded-full border border-[#C8A24A]/65 bg-[#102F27]/75 px-7 py-2.5 text-xs font-bold uppercase tracking-[0.2em] text-[#F4ECDD] shadow-lg transition hover:border-[#D9B664] hover:bg-[#1B4338] hover:shadow-[0_0_24px_rgba(200,162,74,0.35)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D9B664]"
-                  style={{ fontFamily: '"Manrope", sans-serif' }}
-                >
-                  ENTER BRIEFREADY
-                </button>
-              </div>
-            </div>
-
             <button
               type="button"
-              onClick={handleSkipIntro}
-              className="absolute bottom-5 right-5 z-20 rounded-full border border-[#C8A24A]/35 px-4 py-1.5 text-xs font-semibold text-[#F4ECDD]/70 transition hover:border-[#C8A24A] hover:text-[#F4ECDD]"
+              onClick={dismissIntro}
+              className="absolute bottom-[max(1.25rem,env(safe-area-inset-bottom))] left-1/2 z-10 inline-flex -translate-x-1/2 items-center justify-center rounded-full border border-[#C8A24A]/70 bg-[#102F27]/70 px-5 py-2 text-xs font-semibold tracking-[0.08em] text-[#F2EBDD] transition duration-300 hover:-translate-y-0.5 hover:border-[#D9B664] hover:bg-[#185844]/80 hover:text-[#D9B664] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D9B664]"
             >
-              Skip Intro
+              Skip Intro →
             </button>
           </div>
         )}
