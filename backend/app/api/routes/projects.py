@@ -1,17 +1,21 @@
 import asyncio
-from datetime import datetime, timezone
+from collections import defaultdict, deque
+from datetime import datetime, timedelta, timezone
 import json
 import os
 from pathlib import Path
+import secrets
+import time
 import uuid
 from urllib.parse import quote
 import httpx
-from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, UploadFile
 from fastapi.responses import FileResponse, Response, StreamingResponse
 from pydantic import BaseModel
 from sqlalchemy.orm import Session, selectinload
 
 from ...agents.requirement_pipeline import (
+    analyze_client_feedback,
     chat_with_project_assistant,
     extract_requirements_from_image,
     render_brief_markdown,
@@ -21,15 +25,18 @@ from ...agents.requirement_pipeline import (
 )
 from ...config import settings
 from ...database.session import check_db_health, get_db
-from ...security import OwnerDep
+from ...security import OwnerDep, hash_owner_token
 from ...models.entities import (
     AuditLog,
     BriefVersion,
     ClarificationQuestion,
+    ClientFeedback,
     ConversationMessage,
+    FeedbackSuggestion,
     Project,
     ProjectInput,
     RequirementItem,
+    ReviewLink,
 )
 from ...schemas.analysis import (
     AIStructuredBrief,
@@ -37,12 +44,16 @@ from ...schemas.analysis import (
     AnswersSubmit,
     BriefUpdateRequest,
     ClarificationCreate,
+    ClientFeedbackSubmit,
     ConversationMessageCreate,
     RequirementUpdate,
+    ReviewLinkCreate,
+    SuggestionDecisionRequest,
 )
 from ...schemas.project import ProjectCreate, ProjectUpdate
 from ...services.export_service import export_docx, export_json_payload, export_pdf
 from ...services.project_service import (
+    create_brief_version_from_requirements,
     persist_analysis_output,
     serialize_project_detail,
     serialize_project_summary,
@@ -110,6 +121,9 @@ def _get_project_or_404(db: Session, project_id: str, owner_hash: str) -> Projec
             selectinload(Project.brief_versions),
             selectinload(Project.history),
             selectinload(Project.conversations),
+            selectinload(Project.review_links),
+            selectinload(Project.client_feedbacks),
+            selectinload(Project.feedback_suggestions),
         )
         .filter(Project.id == project_id, Project.owner_hash == owner_hash)
         .first()
@@ -850,3 +864,453 @@ def export_brief(
         media_type="application/json",
         headers={"Content-Disposition": f'attachment; filename="{safe_slug}_v{latest.version_number}.json"'},
     )
+
+
+# --- Client Collaboration & Requirement Validation Endpoints ---
+
+_PUBLIC_RATE_WINDOW_SEC = 60
+_PUBLIC_RATE_MAX_HITS = 30
+_public_hits: dict[str, deque[float]] = defaultdict(deque)
+
+
+def _enforce_public_rate_limit(request: Request, bucket: str) -> None:
+    ip = request.client.host if request.client else "unknown"
+    key = f"{bucket}:{ip}"
+    now = time.monotonic()
+    q = _public_hits[key]
+    while q and now - q[0] > _PUBLIC_RATE_WINDOW_SEC:
+        q.popleft()
+    if len(q) >= _PUBLIC_RATE_MAX_HITS:
+        raise HTTPException(status_code=429, detail="Too many requests. Please wait a moment and try again.")
+    q.append(now)
+
+
+def _sanitize_text(val: str, max_len: int) -> str:
+    cleaned = "".join(ch for ch in (val or "") if ch == "\n" or ch == "\t" or ord(ch) >= 32)
+    return cleaned.strip()[:max_len]
+
+
+def _resolve_valid_review_link(db: Session, raw_token: str) -> tuple[ReviewLink, Project]:
+    if not raw_token or len(raw_token) < 20 or len(raw_token) > 256:
+        raise HTTPException(status_code=404, detail="This review link is invalid, expired, or has been revoked.")
+    token_hash = hash_owner_token(raw_token)
+    link = db.query(ReviewLink).filter(ReviewLink.token_hash == token_hash).first()
+    if not link:
+        raise HTTPException(status_code=404, detail="This review link is invalid, expired, or has been revoked.")
+    if link.revoked_at:
+        raise HTTPException(status_code=410, detail="This review link has been revoked by the project owner.")
+    now_iso = datetime.now(timezone.utc).isoformat()
+    if link.expires_at and link.expires_at < now_iso:
+        raise HTTPException(status_code=410, detail="This review link has expired.")
+    project = (
+        db.query(Project)
+        .options(
+            selectinload(Project.analyses),
+            selectinload(Project.requirements),
+            selectinload(Project.questions),
+        )
+        .filter(Project.id == link.project_id)
+        .first()
+    )
+    if not project:
+        raise HTTPException(status_code=404, detail="Project not found.")
+    return link, project
+
+
+@router.post("/projects/{project_id}/review-links")
+def create_review_link(
+    project_id: str,
+    body: ReviewLinkCreate,
+    db: Session = Depends(get_db),
+    owner: str = OwnerDep,
+):
+    project = _get_project_or_404(db, project_id, owner)
+    raw_token = secrets.token_urlsafe(32)
+    token_hash = hash_owner_token(raw_token)
+    now_dt = datetime.now(timezone.utc)
+    expires_at = (
+        (now_dt + timedelta(days=body.expires_in_days)).isoformat()
+        if body.expires_in_days is not None
+        else None
+    )
+    link = ReviewLink(
+        project_id=project.id,
+        token_hash=token_hash,
+        expires_at=expires_at,
+        created_at=now_dt.isoformat(),
+    )
+    db.add(link)
+    db.add(
+        AuditLog(
+            project_id=project.id,
+            action="review_link_created",
+            actor="user",
+            details={"link_id": link.id, "expires_at": expires_at},
+        )
+    )
+    db.commit()
+    db.refresh(link)
+    return {
+        "id": link.id,
+        "token": raw_token,
+        "review_path": f"/review/{raw_token}",
+        "expires_at": link.expires_at,
+        "created_at": link.created_at,
+    }
+
+
+@router.post("/projects/{project_id}/review-links/{link_id}/revoke")
+def revoke_review_link(
+    project_id: str,
+    link_id: str,
+    db: Session = Depends(get_db),
+    owner: str = OwnerDep,
+):
+    project = _get_project_or_404(db, project_id, owner)
+    link = db.get(ReviewLink, link_id)
+    if not link or link.project_id != project.id:
+        raise HTTPException(status_code=404, detail="Review link not found.")
+    if not link.revoked_at:
+        link.revoked_at = datetime.now(timezone.utc).isoformat()
+        db.add(
+            AuditLog(
+                project_id=project.id,
+                action="review_link_revoked",
+                actor="user",
+                details={"link_id": link.id},
+            )
+        )
+        db.commit()
+    db.refresh(project)
+    return serialize_project_detail(project)
+
+
+@router.get("/review/{token}")
+def get_public_review(token: str, request: Request, db: Session = Depends(get_db)):
+    _enforce_public_rate_limit(request, "review_get")
+    link, project = _resolve_valid_review_link(db, token)
+    link.last_accessed_at = datetime.now(timezone.utc).isoformat()
+    db.commit()
+
+    latest_analysis = project.analyses[-1] if project.analyses else None
+    return {
+        "project_title": project.title,
+        "domain": project.domain,
+        "project_summary": latest_analysis.project_summary if latest_analysis else "",
+        "expires_at": link.expires_at,
+        "already_submitted": link.submission_count > 0,
+        "requirements": [
+            {
+                "id": r.id,
+                "req_code": r.req_code,
+                "classification": r.classification,
+                "description": r.description,
+                "explanation": r.explanation,
+            }
+            for r in project.requirements
+        ],
+        "clarification_questions": [
+            {
+                "id": q.id,
+                "q_code": q.q_code,
+                "question_text": q.question_text,
+                "reason": q.reason,
+                "category": q.category,
+                "priority": q.priority,
+                "answer_type": q.answer_type,
+                "choices": q.choices,
+                "status": q.status,
+                "answer_text": q.answer_text,
+            }
+            for q in project.questions
+        ],
+    }
+
+
+@router.post("/review/{token}/submit")
+async def submit_public_review(
+    token: str,
+    body: ClientFeedbackSubmit,
+    request: Request,
+    db: Session = Depends(get_db),
+):
+    _enforce_public_rate_limit(request, "review_submit")
+    link, project = _resolve_valid_review_link(db, token)
+    if link.submission_count >= 1:
+        raise HTTPException(
+            status_code=409,
+            detail="Feedback has already been submitted for this review link.",
+        )
+
+    req_by_id = {r.id: r for r in project.requirements}
+    req_by_code = {r.req_code.upper(): r for r in project.requirements}
+    q_by_id = {q.id: q for q in project.questions}
+
+    norm_req_responses = []
+    for item in body.requirement_responses:
+        r = req_by_id.get(item.requirement_id)
+        if not r:
+            continue
+        norm_req_responses.append(
+            {
+                "requirement_id": r.id,
+                "req_code": r.req_code,
+                "original_description": r.description,
+                "action": item.action,
+                "correction_text": _sanitize_text(item.correction_text, 2000),
+                "comment": _sanitize_text(item.comment, 1000),
+            }
+        )
+
+    norm_q_answers = []
+    for qa in body.question_answers:
+        q = q_by_id.get(qa.question_id)
+        ans = _sanitize_text(qa.answer_text, 4000)
+        if not q or not ans:
+            continue
+        norm_q_answers.append(
+            {
+                "question_id": q.id,
+                "q_code": q.q_code,
+                "question_text": q.question_text,
+                "answer_text": ans,
+            }
+        )
+        q.answer_text = ans
+        q.status = "answered"
+        q.answered_at = datetime.now(timezone.utc).isoformat()
+
+    add_reqs = _sanitize_text(body.additional_requirements, 10000)
+    constraints = _sanitize_text(body.constraints_preferences, 6000)
+    overall = _sanitize_text(body.overall_comment, 4000)
+
+    fb = ClientFeedback(
+        project_id=project.id,
+        review_link_id=link.id,
+        client_name=_sanitize_text(body.client_name, 120),
+        client_email=_sanitize_text(body.client_email, 200),
+        requirement_responses=norm_req_responses,
+        question_answers=norm_q_answers,
+        additional_requirements=add_reqs,
+        constraints_preferences=constraints,
+        overall_comment=overall,
+        status="submitted",
+    )
+    db.add(fb)
+    link.submission_count += 1
+    db.flush()
+
+    # Run Gemini / configured AI analysis on client feedback
+    latest_summary = project.analyses[-1].project_summary if project.analyses else ""
+    req_ctx = [
+        {"req_code": r.req_code, "classification": r.classification, "description": r.description}
+        for r in project.requirements
+    ]
+    q_ctx = [{"q_code": q.q_code, "question_text": q.question_text} for q in project.questions]
+    feedback_payload = {
+        "requirement_responses": norm_req_responses,
+        "question_answers": norm_q_answers,
+        "additional_requirements": add_reqs,
+        "constraints_preferences": constraints,
+        "overall_comment": overall,
+    }
+
+    ai_dict: dict = {}
+    suggestions_to_create: list[dict] = []
+    _, api_key, _, _ = settings.resolve_ai_provider()
+    if api_key:
+        try:
+            ai_out = await analyze_client_feedback(latest_summary, req_ctx, q_ctx, feedback_payload)
+            ai_dict = {
+                "summary": ai_out.summary,
+                "newly_confirmed": ai_out.newly_confirmed,
+                "corrected_requirements": ai_out.corrected_requirements,
+                "remaining_ambiguities": ai_out.remaining_ambiguities,
+                "contradictions": ai_out.contradictions,
+            }
+            for s in ai_out.suggestions:
+                target = req_by_code.get((s.target_req_code or "").upper())
+                suggestions_to_create.append(
+                    {
+                        "target_requirement_id": target.id if target else None,
+                        "action_type": s.action_type,
+                        "proposed_classification": s.proposed_classification,
+                        "original_description": target.description if target else "",
+                        "proposed_description": s.proposed_description,
+                        "rationale": s.rationale,
+                    }
+                )
+        except Exception:
+            ai_dict = {
+                "summary": "Client feedback saved. AI analysis could not run automatically right now.",
+                "newly_confirmed": [],
+                "corrected_requirements": [],
+                "remaining_ambiguities": [],
+                "contradictions": [],
+            }
+
+    # Ensure explicit client corrections/confirmations/additions always surface if AI produced none
+    if not suggestions_to_create:
+        for rr in norm_req_responses:
+            target = req_by_id.get(rr["requirement_id"])
+            if not target:
+                continue
+            if rr["action"] == "confirmed" and target.classification != "Confirmed":
+                suggestions_to_create.append(
+                    {
+                        "target_requirement_id": target.id,
+                        "action_type": "confirm",
+                        "proposed_classification": "Confirmed",
+                        "original_description": target.description,
+                        "proposed_description": target.description,
+                        "rationale": "Client explicitly confirmed this requirement during review.",
+                    }
+                )
+            elif rr["action"] == "corrected" and rr["correction_text"]:
+                suggestions_to_create.append(
+                    {
+                        "target_requirement_id": target.id,
+                        "action_type": "update",
+                        "proposed_classification": "Confirmed",
+                        "original_description": target.description,
+                        "proposed_description": rr["correction_text"],
+                        "rationale": rr["comment"] or "Client provided a direct correction.",
+                    }
+                )
+        if add_reqs:
+            suggestions_to_create.append(
+                {
+                    "target_requirement_id": None,
+                    "action_type": "add",
+                    "proposed_classification": "Confirmed",
+                    "original_description": "",
+                    "proposed_description": add_reqs,
+                    "rationale": "Client requested additional requirement(s) during review.",
+                }
+            )
+
+    fb.ai_analysis = ai_dict
+    for sc in suggestions_to_create:
+        db.add(FeedbackSuggestion(project_id=project.id, feedback_id=fb.id, **sc))
+
+    db.add(
+        AuditLog(
+            project_id=project.id,
+            action="client_feedback_submitted",
+            actor="client",
+            details={
+                "feedback_id": fb.id,
+                "confirmed": sum(1 for r in norm_req_responses if r["action"] == "confirmed"),
+                "corrected": sum(1 for r in norm_req_responses if r["action"] == "corrected"),
+                "questions_answered": len(norm_q_answers),
+                "suggestions_count": len(suggestions_to_create),
+            },
+        )
+    )
+    db.commit()
+    return {
+        "ok": True,
+        "feedback_id": fb.id,
+        "submitted_at": fb.created_at,
+        "message": "Thank you! Your feedback has been submitted for developer review.",
+    }
+
+
+@router.post("/projects/{project_id}/feedback-suggestions/{suggestion_id}/decision")
+def decide_feedback_suggestion(
+    project_id: str,
+    suggestion_id: str,
+    body: SuggestionDecisionRequest,
+    db: Session = Depends(get_db),
+    owner: str = OwnerDep,
+):
+    project = _get_project_or_404(db, project_id, owner)
+    suggestion = db.get(FeedbackSuggestion, suggestion_id)
+    if not suggestion or suggestion.project_id != project.id:
+        raise HTTPException(status_code=404, detail="Suggestion not found.")
+
+    now_iso = datetime.now(timezone.utc).isoformat()
+    suggestion.status = body.decision
+    suggestion.reviewed_at = now_iso
+
+    if body.decision == "accepted":
+        target = (
+            db.get(RequirementItem, suggestion.target_requirement_id)
+            if suggestion.target_requirement_id
+            else None
+        )
+        if target and target.project_id == project.id:
+            prev_desc = target.description
+            prev_cls = target.classification
+            target.description = suggestion.proposed_description
+            target.classification = suggestion.proposed_classification
+            target.resolution_status = "resolved" if suggestion.proposed_classification == "Confirmed" else "open"
+            note_line = f"[Client review accepted {now_iso[:10]}]: {suggestion.rationale}"
+            target.notes = f"{target.notes}\n{note_line}".strip() if target.notes else note_line
+            db.add(
+                AuditLog(
+                    project_id=project.id,
+                    action="suggestion_accepted",
+                    actor="user",
+                    details={
+                        "suggestion_id": suggestion.id,
+                        "req_code": target.req_code,
+                        "previous_description": prev_desc,
+                        "previous_classification": prev_cls,
+                        "new_description": target.description,
+                        "new_classification": target.classification,
+                    },
+                )
+            )
+        else:
+            next_num = len(project.requirements) + 1
+            new_req = RequirementItem(
+                project_id=project.id,
+                req_code=f"REQ-{next_num:03d}",
+                classification=suggestion.proposed_classification,
+                description=suggestion.proposed_description,
+                evidence=None,
+                explanation=suggestion.rationale or "Added from approved client review feedback.",
+                source_type="combined",
+                confidence=1.0,
+                resolution_status="resolved" if suggestion.proposed_classification == "Confirmed" else "open",
+            )
+            db.add(new_req)
+            db.flush()
+            suggestion.target_requirement_id = new_req.id
+            db.add(
+                AuditLog(
+                    project_id=project.id,
+                    action="suggestion_accepted",
+                    actor="user",
+                    details={
+                        "suggestion_id": suggestion.id,
+                        "req_code": new_req.req_code,
+                        "new_description": new_req.description,
+                        "new_classification": new_req.classification,
+                    },
+                )
+            )
+        db.flush()
+        db.refresh(project)
+        create_brief_version_from_requirements(
+            db,
+            project,
+            f"Accepted client feedback: {suggestion.proposed_description[:80]}",
+        )
+    else:
+        db.add(
+            AuditLog(
+                project_id=project.id,
+                action="suggestion_rejected",
+                actor="user",
+                details={
+                    "suggestion_id": suggestion.id,
+                    "proposed_description": suggestion.proposed_description,
+                },
+            )
+        )
+
+    db.commit()
+    db.refresh(project)
+    return serialize_project_detail(project)

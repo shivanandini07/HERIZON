@@ -17,13 +17,16 @@ import {
   RefreshCw,
   Save,
   Send,
+  Share2,
   Square,
   Trash2,
 } from 'lucide-react'
+import ClientFeedbackPanel from '../components/ClientFeedbackPanel'
 import CompletenessMeter, { resolveKyraStatus } from '../components/CompletenessMeter'
 import { notifyKyra } from '../components/KyraCompanion'
 import KyraVoiceModal from '../components/KyraVoiceModal'
 import Mascot from '../components/Mascot'
+import ShareReviewModal from '../components/ShareReviewModal'
 import { calculateCompleteness } from '../lib/completeness'
 import { api, downloadExport } from '../services/api'
 
@@ -31,6 +34,7 @@ const TABS = [
   { id: 'overview', label: 'Overview & Source' },
   { id: 'requirements', label: 'Requirements' },
   { id: 'clarifications', label: 'Clarifications' },
+  { id: 'feedback', label: 'Client Feedback' },
   { id: 'chat', label: 'Kyra Assistant' },
   { id: 'brief', label: 'Structured Brief' },
   { id: 'history', label: 'Audit History' },
@@ -86,6 +90,7 @@ export default function Result() {
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
   const [pendingDeleteReqId, setPendingDeleteReqId] = useState(null)
+  const [shareOpen, setShareOpen] = useState(false)
 
   function hydrate(data) {
     setProject(data)
@@ -657,6 +662,13 @@ export default function Result() {
           <div className="flex flex-wrap items-center gap-2.5">
             <button
               type="button"
+              onClick={() => setShareOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-full border border-gold/55 bg-surface px-4 py-2 text-xs font-bold text-gold hover:bg-gold/15"
+            >
+              <Share2 className="h-3.5 w-3.5" /> Share for Client Review
+            </button>
+            <button
+              type="button"
               disabled={Boolean(busy)}
               onClick={() =>
                 runAction('Re-analyzing requirements...', async () => {
@@ -760,6 +772,10 @@ export default function Result() {
       <div className="mb-6 flex flex-wrap gap-2 border-b border-emerald-primary/20 pb-3">
         {TABS.map((t) => {
           const active = tab === t.id
+          const pendingSuggestions =
+            t.id === 'feedback'
+              ? (project.feedback_suggestions || []).filter((s) => s.status === 'pending').length
+              : 0
           return (
             <button
               key={t.id}
@@ -776,7 +792,14 @@ export default function Result() {
                   className="absolute inset-0 rounded-full bg-emerald-primary shadow-xs"
                 />
               )}
-              <span className="relative z-10">{t.label}</span>
+              <span className="relative z-10 inline-flex items-center gap-1.5">
+                {t.label}
+                {pendingSuggestions > 0 && (
+                  <span className="rounded-full bg-gold px-1.5 py-0.5 text-[10px] font-bold text-ink">
+                    {pendingSuggestions}
+                  </span>
+                )}
+              </span>
             </button>
           )
         })}
@@ -1347,26 +1370,82 @@ export default function Result() {
         </div>
       )}
 
+      {/* TAB: Client Feedback */}
+      {tab === 'feedback' && (
+        <ClientFeedbackPanel
+          project={project}
+          busy={busy}
+          onOpenShare={() => setShareOpen(true)}
+          onRevokeLink={(linkId) =>
+            runAction('Revoking review link...', async () => {
+              const updated = await api(`/projects/${project.id}/review-links/${linkId}/revoke`, 'POST')
+              hydrate(updated)
+              setNotice('Review link revoked.')
+            })
+          }
+          onDecision={(suggestionId, decision) =>
+            runAction(decision === 'accepted' ? 'Applying approved change...' : 'Recording rejection...', async () => {
+              const updated = await api(
+                `/projects/${project.id}/feedback-suggestions/${suggestionId}/decision`,
+                'POST',
+                { decision }
+              )
+              hydrate(updated)
+              setNotice(decision === 'accepted' ? 'Change accepted and brief updated.' : 'Suggestion rejected.')
+            })
+          }
+        />
+      )}
+
       {/* TAB 5: Audit History */}
       {tab === 'history' && (
-        <div className="card-editorial rounded-2xl p-6">
-          <div className="flex items-center gap-2 font-display text-xl font-bold text-text-main">
-            <HistoryIcon className="h-5 w-5 text-emerald-accent" />
-            Change & Audit History
-          </div>
-          <div className="mt-4 divide-y divide-emerald-primary/15">
-            {(project.history || []).map((h) => (
-              <div key={h.id} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
-                <div>
-                  <span className="font-mono text-xs font-bold text-emerald-accent">{h.action}</span>
-                  <span className="ml-2 text-xs text-text-muted">by {h.actor}</span>
-                </div>
-                <span className="text-xs text-text-muted">{new Date(h.created_at).toLocaleString()}</span>
+        <div className="space-y-6">
+          {(project.brief_versions || []).length > 0 && (
+            <div className="card-editorial rounded-2xl p-6">
+              <p className="font-display text-xl font-bold text-text-main">Brief Revision History</p>
+              <div className="mt-4 divide-y divide-emerald-primary/15">
+                {[...(project.brief_versions || [])].reverse().map((v) => (
+                  <div key={v.id} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
+                    <div>
+                      <span className="font-mono text-xs font-bold text-emerald-accent">v{v.version_number}</span>
+                      <span className="ml-2 font-semibold text-text-main">{v.change_summary}</span>
+                    </div>
+                    <span className="text-xs text-text-muted">{new Date(v.created_at).toLocaleString()}</span>
+                  </div>
+                ))}
               </div>
-            ))}
+            </div>
+          )}
+
+          <div className="card-editorial rounded-2xl p-6">
+            <div className="flex items-center gap-2 font-display text-xl font-bold text-text-main">
+              <HistoryIcon className="h-5 w-5 text-emerald-accent" />
+              Change & Audit History
+            </div>
+            <div className="mt-4 divide-y divide-emerald-primary/15">
+              {(project.history || []).map((h) => (
+                <div key={h.id} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
+                  <div>
+                    <span className="font-mono text-xs font-bold text-emerald-accent">{h.action}</span>
+                    <span className="ml-2 text-xs text-text-muted">by {h.actor}</span>
+                    {h.details?.req_code && (
+                      <span className="ml-2 text-xs font-semibold text-text-main">({h.details.req_code})</span>
+                    )}
+                  </div>
+                  <span className="text-xs text-text-muted">{new Date(h.created_at).toLocaleString()}</span>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       )}
+      <ShareReviewModal
+        project={project}
+        open={shareOpen}
+        onClose={() => setShareOpen(false)}
+        onProjectUpdated={hydrate}
+      />
+
       <KyraVoiceModal
         open={voiceActive}
         status={voiceStatus}

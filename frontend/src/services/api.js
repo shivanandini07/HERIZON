@@ -70,6 +70,43 @@ export async function api(path, method = 'GET', body) {
   return data
 }
 
+/**
+ * Public unauthenticated API helper for external client review links (/review/:token).
+ * Never sends X-Owner-Token.
+ */
+export async function publicApi(path, method = 'GET', body) {
+  const controller = new AbortController()
+  const timeoutId = setTimeout(() => controller.abort(), 60000)
+  const headers = {}
+  if (body !== undefined) headers['Content-Type'] = 'application/json'
+
+  let res
+  try {
+    res = await fetch(`${BASE_URL}/api${path}`, {
+      method,
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+      headers,
+      signal: controller.signal,
+    })
+  } catch (err) {
+    if (err?.name === 'AbortError') {
+      throw new Error('Request timed out. Please try again.')
+    }
+    throw new Error(`Backend not reachable${BASE_URL ? ` at ${BASE_URL}` : ''}.`)
+  } finally {
+    clearTimeout(timeoutId)
+  }
+
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) {
+    const msg = typeof data.detail === 'string' ? data.detail : 'Request failed. Please check your input.'
+    const err = new Error(msg)
+    err.status = res.status
+    throw err
+  }
+  return data
+}
+
 export async function analyzeStream(payload, onProgress) {
   const controller = new AbortController()
   const timeoutId = setTimeout(() => controller.abort(), 90000)
