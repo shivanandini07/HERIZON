@@ -19,11 +19,10 @@ import {
   Send,
   Square,
   Trash2,
-  Volume2,
-  VolumeX,
 } from 'lucide-react'
 import CompletenessMeter, { resolveKyraStatus } from '../components/CompletenessMeter'
 import { notifyKyra } from '../components/KyraCompanion'
+import KyraVoiceModal from '../components/KyraVoiceModal'
 import Mascot from '../components/Mascot'
 import { calculateCompleteness } from '../lib/completeness'
 import { api, downloadExport } from '../services/api'
@@ -77,6 +76,12 @@ export default function Result() {
   const voiceStreamRef = useRef(null)
   const voiceIntentionalStopRef = useRef(false)
   const voiceServerErrorRef = useRef('')
+  const voiceSessionLockRef = useRef(false)
+  const voiceAudioCtxRef = useRef(null)
+  const voiceMicSourceRef = useRef(null)
+  const voiceMicAnalyserRef = useRef(null)
+  const voiceRemoteSourceRef = useRef(null)
+  const voiceRemoteAnalyserRef = useRef(null)
   const [busy, setBusy] = useState('')
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
@@ -105,12 +110,7 @@ export default function Result() {
     setAnswers(map)
   }
 
-  const stopVoice = (returnToTextChat = true) => {
-    voiceIntentionalStopRef.current = true
-    setVoiceActive(false)
-    voiceMutedRef.current = false
-    setVoiceMuted(false)
-
+  const cleanupVoiceResources = () => {
     if (voiceDataChannelRef.current) {
       voiceDataChannelRef.current.onmessage = null
       voiceDataChannelRef.current.onclose = null
@@ -127,6 +127,7 @@ export default function Result() {
     if (voicePeerRef.current) {
       voicePeerRef.current.ontrack = null
       voicePeerRef.current.onconnectionstatechange = null
+      voicePeerRef.current.oniceconnectionstatechange = null
       voicePeerRef.current.close()
       voicePeerRef.current = null
     }
@@ -140,8 +141,37 @@ export default function Result() {
       voiceRemoteAudioRef.current.remove()
       voiceRemoteAudioRef.current = null
     }
+    try {
+      voiceMicSourceRef.current?.disconnect()
+    } catch {
+      // ignore disconnect errors
+    }
+    try {
+      voiceRemoteSourceRef.current?.disconnect()
+    } catch {
+      // ignore disconnect errors
+    }
+    voiceMicSourceRef.current = null
+    voiceMicAnalyserRef.current = null
+    voiceRemoteSourceRef.current = null
+    voiceRemoteAnalyserRef.current = null
+    if (voiceAudioCtxRef.current) {
+      if (voiceAudioCtxRef.current.state !== 'closed') {
+        voiceAudioCtxRef.current.close().catch(() => {})
+      }
+      voiceAudioCtxRef.current = null
+    }
+  }
+
+  const stopVoice = (returnToTextChat = true) => {
+    voiceSessionLockRef.current = false
+    voiceIntentionalStopRef.current = true
+    setVoiceActive(false)
+    voiceMutedRef.current = false
+    setVoiceMuted(false)
+    cleanupVoiceResources()
     if (returnToTextChat) {
-      setVoiceStatus('Idle')
+      setVoiceStatus('Ready')
       setVoiceMessage('')
     }
   }
@@ -162,13 +192,15 @@ export default function Result() {
   }
 
   const startVoice = async () => {
-    if (voiceActive) return
+    if (voiceSessionLockRef.current) return
+    voiceSessionLockRef.current = true
     voiceIntentionalStopRef.current = false
     setVoiceActive(true)
     setVoiceStatus('Connecting')
     setVoiceMessage('')
     setVoiceCaptions([])
     voiceMutedRef.current = false
+    setVoiceMuted(false)
     voiceServerErrorRef.current = ''
     voiceUserTranscriptRef.current.clear()
     voiceAssistantTranscriptRef.current.clear()
@@ -181,15 +213,43 @@ export default function Result() {
         audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
       })
     } catch (error) {
-      setVoiceActive(false)
-      setVoiceStatus('Idle')
+      voiceSessionLockRef.current = false
+      setVoiceActive(true)
+      setVoiceStatus('Error')
       setVoiceMessage(error?.name === 'NotAllowedError'
-        ? 'Microphone access was not allowed. Enable it and continue using text chat.'
-        : 'Could not access the microphone. Continue using text chat.')
+        ? 'Microphone access was not allowed. Enable microphone permission in your browser to talk with Kyra.'
+        : 'Could not access the microphone. Check your audio device or continue using text chat.')
+      return
+    }
+
+    if (voiceIntentionalStopRef.current) {
+      stream.getTracks().forEach((track) => track.stop())
+      voiceSessionLockRef.current = false
       return
     }
 
     voiceStreamRef.current = stream
+
+    // Set up Web Audio API analyser for real-time microphone volume reactivity
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext
+      if (AudioCtx) {
+        const audioCtx = new AudioCtx()
+        if (audioCtx.state === 'suspended') {
+          await audioCtx.resume().catch(() => {})
+        }
+        const micSource = audioCtx.createMediaStreamSource(stream)
+        const micAnalyser = audioCtx.createAnalyser()
+        micAnalyser.fftSize = 256
+        micAnalyser.smoothingTimeConstant = 0.78
+        micSource.connect(micAnalyser)
+        voiceAudioCtxRef.current = audioCtx
+        voiceMicSourceRef.current = micSource
+        voiceMicAnalyserRef.current = micAnalyser
+      }
+    } catch {
+      // Continue without analyser if Web Audio API is restricted
+    }
 
     try {
       const projectContext = [
@@ -204,6 +264,12 @@ export default function Result() {
       const credentialResponse = await api('/voice/gemini/session', 'POST', {
         project_context: projectContext,
       })
+      if (voiceIntentionalStopRef.current) {
+        cleanupVoiceResources()
+        voiceSessionLockRef.current = false
+        return
+      }
+
       const { interactionId, authToken } = credentialResponse
       if (!interactionId || !authToken) {
         throw new Error('Gemini Live did not return an ephemeral interaction credential.')
@@ -222,15 +288,33 @@ export default function Result() {
 
       peer.ontrack = (event) => {
         console.info('[Kyra Voice] Gemini remote audio track received')
+        const remoteStream = event.streams[0] || new MediaStream([event.track])
         const remoteAudio = document.createElement('audio')
         remoteAudio.autoplay = true
         remoteAudio.playsInline = true
         remoteAudio.muted = voiceMutedRef.current
-        remoteAudio.srcObject = event.streams[0] || new MediaStream([event.track])
+        remoteAudio.srcObject = remoteStream
         voiceRemoteAudioRef.current = remoteAudio
-        remoteAudio.play().then(() => setVoiceStatus('Speaking')).catch((error) => {
+
+        try {
+          const audioCtx = voiceAudioCtxRef.current
+          if (audioCtx && audioCtx.state !== 'closed') {
+            if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {})
+            const remoteSource = audioCtx.createMediaStreamSource(remoteStream)
+            const remoteAnalyser = audioCtx.createAnalyser()
+            remoteAnalyser.fftSize = 256
+            remoteAnalyser.smoothingTimeConstant = 0.75
+            remoteSource.connect(remoteAnalyser)
+            voiceRemoteSourceRef.current = remoteSource
+            voiceRemoteAnalyserRef.current = remoteAnalyser
+          }
+        } catch {
+          // Ignore remote analyser errors
+        }
+
+        remoteAudio.play().catch((error) => {
           console.error('[Kyra Voice] Gemini remote audio autoplay failed', error)
-          setVoiceMessage('Tap the page or mute/unmute once to allow audio playback.')
+          setVoiceMessage('Tap Mute/Unmute once to allow audio playback.')
         })
       }
 
@@ -265,6 +349,7 @@ export default function Result() {
           setVoiceStatus('Thinking')
         } else if (type === 'output.transcript.start') {
           outputTranscript.set(event.transcript_id, [])
+          setVoiceStatus('Speaking')
         } else if (
           type === 'output.transcript.delta'
           && event.transcription_type !== 'interim'
@@ -280,17 +365,17 @@ export default function Result() {
           if (text) updateVoiceCaption('assistant', text, false, event.transcript_id)
           outputTranscript.delete(event.transcript_id)
         } else if (type === 'output.audio.stop') {
-          setVoiceStatus('Idle')
+          setVoiceStatus('Ready')
         } else if (type === 'interaction.status_update') {
           const status = String(event.status || '').toLowerCase()
-          if (status === 'idle') setVoiceStatus('Idle')
+          if (status === 'idle') setVoiceStatus('Ready')
           else if (status === 'in_progress') setVoiceStatus('Thinking')
         } else if (type === 'error') {
           const message = event.error?.message || event.message || 'Gemini Live reported an error.'
           console.error('[Kyra Voice] Gemini Live error', event)
           voiceServerErrorRef.current = message
           setVoiceMessage(message)
-          setVoiceStatus('Idle')
+          setVoiceStatus('Error')
         }
       }
 
@@ -298,10 +383,10 @@ export default function Result() {
         console.info('[Kyra Voice] Gemini WebRTC state', peer.connectionState)
         if (peer.connectionState === 'connected') setVoiceStatus('Listening')
         else if (peer.connectionState === 'failed') {
-          setVoiceStatus('Idle')
+          setVoiceStatus('Error')
           setVoiceMessage('The Gemini Live connection failed.')
         } else if (peer.connectionState === 'disconnected' && !voiceIntentionalStopRef.current) {
-          setVoiceStatus('Idle')
+          setVoiceStatus('Error')
           setVoiceMessage('The Gemini Live connection was disconnected.')
         }
       }
@@ -324,18 +409,31 @@ export default function Result() {
       )
       const sdpResult = await sdpResponse.json().catch(() => ({}))
       if (!sdpResponse.ok) {
-        throw new Error(sdpResult?.error?.message || sdpResult?.message || 'Gemini Live SDP negotiation failed.')
+        const sdpMsg = sdpResult?.error?.message || sdpResult?.message
+        throw new Error(sdpMsg ? `Gemini Live WebRTC failed (HTTP ${sdpResponse.status}): ${sdpMsg}` : `Gemini Live SDP negotiation failed (HTTP ${sdpResponse.status}).`)
       }
       const answerSdp = sdpResult.answer_sdp || sdpResult.answerSdp || sdpResult.sdp
       if (!answerSdp) throw new Error('Gemini Live did not return an SDP answer.')
+      if (voiceIntentionalStopRef.current) {
+        cleanupVoiceResources()
+        voiceSessionLockRef.current = false
+        return
+      }
       await peer.setRemoteDescription({ type: 'answer', sdp: answerSdp })
       console.info('[Kyra Voice] Gemini Live WebRTC negotiation completed')
     } catch (error) {
       console.error('[Kyra Voice] Failed to start Gemini Live voice', error)
-      stopVoice(true)
-      setVoiceActive(false)
-      setVoiceStatus('Idle')
-      setVoiceMessage(error?.message || 'Could not start Gemini Live voice.')
+      cleanupVoiceResources()
+      voiceSessionLockRef.current = false
+      if (!voiceIntentionalStopRef.current) {
+        const rawMsg = String(error?.message || '')
+        const friendlyMsg = rawMsg === 'Not Found'
+          ? 'Voice session endpoint (/api/voice/gemini/session) returned 404 Not Found. Verify the Python backend is deployed with the voice route.'
+          : rawMsg || 'Could not start Gemini Live voice.'
+        setVoiceActive(true)
+        setVoiceStatus('Error')
+        setVoiceMessage(friendlyMsg)
+      }
     }
   }
 
@@ -478,7 +576,22 @@ export default function Result() {
             {error}
           </p>
         )}
-      </main>
+        <KyraVoiceModal
+        open={voiceActive}
+        status={voiceStatus}
+        muted={voiceMuted}
+        captions={voiceCaptions}
+        errorMessage={voiceMessage}
+        micAnalyserRef={voiceMicAnalyserRef}
+        remoteAnalyserRef={voiceRemoteAnalyserRef}
+        onToggleMute={toggleVoiceMute}
+        onEnd={() => stopVoice(true)}
+        onRetry={() => {
+          stopVoice(true)
+          setTimeout(() => startVoice(), 60)
+        }}
+      />
+    </main>
     )
   }
 
@@ -1085,70 +1198,6 @@ export default function Result() {
             )}
           </div>
 
-          {(voiceActive || voiceStatus || voiceMessage || voiceCaptions.length > 0) && (
-            <div className="space-y-2 rounded-xl border border-emerald-primary/20 bg-bg-secondary/35 px-3 py-2.5">
-              {voiceStatus && (
-                <div className="flex items-center justify-between gap-2">
-                  <span className={`inline-flex items-center gap-2 text-[11px] font-bold ${
-                    voiceStatus === 'Speaking'
-                      ? 'text-gold'
-                      : voiceStatus.startsWith('Listening')
-                        ? 'text-emerald-accent'
-                        : voiceStatus === 'Error / Disconnected'
-                          ? 'text-gold'
-                          : 'text-text-supporting'
-                  }`}>
-                    <span className={`h-1.5 w-1.5 rounded-full ${
-                      voiceStatus === 'Speaking'
-                        ? 'animate-pulse bg-gold'
-                        : voiceStatus.startsWith('Listening')
-                          ? 'bg-emerald-accent'
-                          : 'bg-text-muted/60'
-                    }`} />
-                    {voiceStatus}
-                  </span>
-                  {voiceActive && (
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        aria-pressed={voiceMuted}
-                        onClick={toggleVoiceMute}
-                        className="inline-flex items-center gap-1.5 rounded-full border border-emerald-primary/30 px-2.5 py-1 text-[11px] font-bold text-text-main"
-                      >
-                        {voiceMuted ? <VolumeX className="h-3 w-3" /> : <Volume2 className="h-3 w-3" />}
-                        {voiceMuted ? 'Unmute' : 'Mute'}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => stopVoice(true)}
-                        className="inline-flex items-center gap-1.5 rounded-full border border-gold/40 bg-gold/10 px-2.5 py-1 text-[11px] font-bold text-gold"
-                      >
-                        <Square className="h-3 w-3 fill-current" />
-                        End Voice
-                      </button>
-                    </div>
-                  )}
-                </div>
-              )}
-              {voiceMessage && (
-                <p className="text-xs text-gold">{voiceMessage}</p>
-              )}
-              {voiceCaptions.length > 0 && (
-                <div aria-label="Live voice captions" className="max-h-20 overflow-y-auto">
-                  {voiceCaptions.map((caption) => (
-                    <p key={caption.key} className="text-xs leading-5 text-text-supporting">
-                      <span className={`mr-2 font-bold ${caption.role === 'assistant' ? 'text-gold' : 'text-emerald-accent'}`}>
-                        {caption.role === 'assistant' ? 'Kyra' : 'You'}
-                      </span>
-                      {caption.text}
-                      {caption.partial && <span className="ml-1 text-text-muted">…</span>}
-                    </p>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-
           <form
             onSubmit={async (e) => {
               e.preventDefault()
@@ -1318,6 +1367,21 @@ export default function Result() {
           </div>
         </div>
       )}
+      <KyraVoiceModal
+        open={voiceActive}
+        status={voiceStatus}
+        muted={voiceMuted}
+        captions={voiceCaptions}
+        errorMessage={voiceMessage}
+        micAnalyserRef={voiceMicAnalyserRef}
+        remoteAnalyserRef={voiceRemoteAnalyserRef}
+        onToggleMute={toggleVoiceMute}
+        onEnd={() => stopVoice(true)}
+        onRetry={() => {
+          stopVoice(true)
+          setTimeout(() => startVoice(), 60)
+        }}
+      />
     </main>
   )
 }
