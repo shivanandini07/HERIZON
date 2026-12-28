@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { AnimatePresence, motion } from 'motion/react'
 import {
@@ -13,10 +13,14 @@ import {
   Loader2,
   MessageSquare,
   MessageSquarePlus,
+  Mic,
   RefreshCw,
   Save,
   Send,
+  Square,
   Trash2,
+  Volume2,
+  VolumeX,
 } from 'lucide-react'
 import CompletenessMeter, { resolveKyraStatus } from '../components/CompletenessMeter'
 import { notifyKyra } from '../components/KyraCompanion'
@@ -57,6 +61,22 @@ export default function Result() {
   })
   const [chatInput, setChatInput] = useState('')
   const [chatSending, setChatSending] = useState(false)
+  const [voiceActive, setVoiceActive] = useState(false)
+  const [voiceStatus, setVoiceStatus] = useState('')
+  const [voiceMuted, setVoiceMuted] = useState(false)
+  const [voiceCaptions, setVoiceCaptions] = useState([])
+  const [voiceMessage, setVoiceMessage] = useState('')
+  const voiceMutedRef = useRef(false)
+  const voiceUserTranscriptRef = useRef(new Map())
+  const voiceAssistantTranscriptRef = useRef(new Map())
+  const voiceTurnStartRef = useRef(null)
+  const voiceFirstAudioLoggedRef = useRef(false)
+  const voicePeerRef = useRef(null)
+  const voiceDataChannelRef = useRef(null)
+  const voiceRemoteAudioRef = useRef(null)
+  const voiceStreamRef = useRef(null)
+  const voiceIntentionalStopRef = useRef(false)
+  const voiceServerErrorRef = useRef('')
   const [busy, setBusy] = useState('')
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
@@ -83,6 +103,259 @@ export default function Result() {
       }
     }
     setAnswers(map)
+  }
+
+  const stopVoice = (returnToTextChat = true) => {
+    voiceIntentionalStopRef.current = true
+    setVoiceActive(false)
+    voiceMutedRef.current = false
+    setVoiceMuted(false)
+
+    if (voiceDataChannelRef.current) {
+      voiceDataChannelRef.current.onmessage = null
+      voiceDataChannelRef.current.onclose = null
+      try {
+        if (voiceDataChannelRef.current.readyState === 'open') {
+          voiceDataChannelRef.current.send(JSON.stringify({ event_type: 'interaction.disconnect' }))
+        }
+        voiceDataChannelRef.current.close()
+      } catch {
+        // The data channel may already be closed.
+      }
+      voiceDataChannelRef.current = null
+    }
+    if (voicePeerRef.current) {
+      voicePeerRef.current.ontrack = null
+      voicePeerRef.current.onconnectionstatechange = null
+      voicePeerRef.current.close()
+      voicePeerRef.current = null
+    }
+    if (voiceStreamRef.current) {
+      voiceStreamRef.current.getTracks().forEach((track) => track.stop())
+      voiceStreamRef.current = null
+    }
+    if (voiceRemoteAudioRef.current) {
+      voiceRemoteAudioRef.current.pause()
+      voiceRemoteAudioRef.current.srcObject = null
+      voiceRemoteAudioRef.current.remove()
+      voiceRemoteAudioRef.current = null
+    }
+    if (returnToTextChat) {
+      setVoiceStatus('Idle')
+      setVoiceMessage('')
+    }
+  }
+
+  useEffect(() => () => stopVoice(true), [])
+
+  const updateVoiceCaption = (role, text, partial, id) => {
+    if (!text) return
+    setVoiceCaptions((current) => {
+      const key = `${role}:${id || 'live'}`
+      const index = current.findIndex((entry) => entry.key === key)
+      const next = [...current]
+      const entry = { key, role, text, partial }
+      if (index >= 0) next[index] = entry
+      else next.push(entry)
+      return next.slice(-6)
+    })
+  }
+
+  const startVoice = async () => {
+    if (voiceActive) return
+    voiceIntentionalStopRef.current = false
+    setVoiceActive(true)
+    setVoiceStatus('Connecting')
+    setVoiceMessage('')
+    setVoiceCaptions([])
+    voiceMutedRef.current = false
+    voiceServerErrorRef.current = ''
+    voiceUserTranscriptRef.current.clear()
+    voiceAssistantTranscriptRef.current.clear()
+    voiceTurnStartRef.current = null
+    voiceFirstAudioLoggedRef.current = false
+
+    let stream
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+      })
+    } catch (error) {
+      setVoiceActive(false)
+      setVoiceStatus('Idle')
+      setVoiceMessage(error?.name === 'NotAllowedError'
+        ? 'Microphone access was not allowed. Enable it and continue using text chat.'
+        : 'Could not access the microphone. Continue using text chat.')
+      return
+    }
+
+    voiceStreamRef.current = stream
+
+    try {
+      const projectContext = [
+        `Project: ${project?.title || 'Untitled BriefReady project'}`,
+        project?.analysis?.source_text ? `Source brief: ${String(project.analysis.source_text).slice(0, 6000)}` : '',
+        project?.brief?.markdown_content ? `Structured brief: ${String(project.brief.markdown_content).slice(0, 6000)}` : '',
+        Array.isArray(project?.requirements)
+          ? `Requirements: ${project.requirements.slice(0, 40).map((r) => `${r.req_code || ''}: ${r.description || ''}`).join('\n')}`
+          : '',
+      ].filter(Boolean).join('\n\n')
+
+      const credentialResponse = await api('/voice/gemini/session', 'POST', {
+        project_context: projectContext,
+      })
+      const { interactionId, authToken } = credentialResponse
+      if (!interactionId || !authToken) {
+        throw new Error('Gemini Live did not return an ephemeral interaction credential.')
+      }
+
+      const peer = new RTCPeerConnection({
+        iceServers: [{ urls: 'stun:stun.l.google.com:19302' }],
+      })
+      voicePeerRef.current = peer
+      stream.getAudioTracks().forEach((track) => peer.addTrack(track, stream))
+
+      const dataChannel = peer.createDataChannel('events')
+      voiceDataChannelRef.current = dataChannel
+      const outputTranscript = new Map()
+      const inputTranscript = new Map()
+
+      peer.ontrack = (event) => {
+        console.info('[Kyra Voice] Gemini remote audio track received')
+        const remoteAudio = document.createElement('audio')
+        remoteAudio.autoplay = true
+        remoteAudio.playsInline = true
+        remoteAudio.muted = voiceMutedRef.current
+        remoteAudio.srcObject = event.streams[0] || new MediaStream([event.track])
+        voiceRemoteAudioRef.current = remoteAudio
+        remoteAudio.play().then(() => setVoiceStatus('Speaking')).catch((error) => {
+          console.error('[Kyra Voice] Gemini remote audio autoplay failed', error)
+          setVoiceMessage('Tap the page or mute/unmute once to allow audio playback.')
+        })
+      }
+
+      dataChannel.onopen = () => {
+        console.info('[Kyra Voice] Gemini Live events channel open')
+        setVoiceStatus('Listening')
+        setVoiceMessage('')
+      }
+
+      dataChannel.onmessage = (message) => {
+        let event
+        try {
+          event = JSON.parse(message.data)
+        } catch (error) {
+          console.error('[Kyra Voice] Invalid Gemini Live event JSON', error)
+          return
+        }
+
+        const type = event.event_type || event.type
+        if (type === 'input.transcript.start') {
+          inputTranscript.set(event.transcript_id, [])
+          setVoiceStatus('Listening')
+        } else if (type === 'input.transcript.delta' && event.text) {
+          const parts = inputTranscript.get(event.transcript_id) || []
+          parts.push(event.text)
+          inputTranscript.set(event.transcript_id, parts)
+          updateVoiceCaption('user', parts.join(''), true, event.transcript_id)
+        } else if (type === 'input.transcript.stop') {
+          const text = (inputTranscript.get(event.transcript_id) || []).join('')
+          if (text) updateVoiceCaption('user', text, false, event.transcript_id)
+          inputTranscript.delete(event.transcript_id)
+          setVoiceStatus('Thinking')
+        } else if (type === 'output.transcript.start') {
+          outputTranscript.set(event.transcript_id, [])
+        } else if (
+          type === 'output.transcript.delta'
+          && event.transcription_type !== 'interim'
+          && event.text
+        ) {
+          const parts = outputTranscript.get(event.transcript_id) || []
+          parts.push(event.text)
+          outputTranscript.set(event.transcript_id, parts)
+          setVoiceStatus('Speaking')
+          updateVoiceCaption('assistant', parts.join(''), true, event.transcript_id)
+        } else if (type === 'output.transcript.stop') {
+          const text = (outputTranscript.get(event.transcript_id) || []).join('')
+          if (text) updateVoiceCaption('assistant', text, false, event.transcript_id)
+          outputTranscript.delete(event.transcript_id)
+        } else if (type === 'output.audio.stop') {
+          setVoiceStatus('Idle')
+        } else if (type === 'interaction.status_update') {
+          const status = String(event.status || '').toLowerCase()
+          if (status === 'idle') setVoiceStatus('Idle')
+          else if (status === 'in_progress') setVoiceStatus('Thinking')
+        } else if (type === 'error') {
+          const message = event.error?.message || event.message || 'Gemini Live reported an error.'
+          console.error('[Kyra Voice] Gemini Live error', event)
+          voiceServerErrorRef.current = message
+          setVoiceMessage(message)
+          setVoiceStatus('Idle')
+        }
+      }
+
+      peer.onconnectionstatechange = () => {
+        console.info('[Kyra Voice] Gemini WebRTC state', peer.connectionState)
+        if (peer.connectionState === 'connected') setVoiceStatus('Listening')
+        else if (peer.connectionState === 'failed') {
+          setVoiceStatus('Idle')
+          setVoiceMessage('The Gemini Live connection failed.')
+        } else if (peer.connectionState === 'disconnected' && !voiceIntentionalStopRef.current) {
+          setVoiceStatus('Idle')
+          setVoiceMessage('The Gemini Live connection was disconnected.')
+        }
+      }
+
+      peer.oniceconnectionstatechange = () => {
+        console.info('[Kyra Voice] Gemini ICE state', peer.iceConnectionState)
+      }
+
+      const offer = await peer.createOffer()
+      await peer.setLocalDescription(offer)
+      if (!peer.localDescription?.sdp) throw new Error('WebRTC SDP offer was not created.')
+
+      const sdpResponse = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/interactions/${interactionId}:webrtc?auth_token=${encodeURIComponent(authToken)}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ offer_sdp: peer.localDescription.sdp }),
+        }
+      )
+      const sdpResult = await sdpResponse.json().catch(() => ({}))
+      if (!sdpResponse.ok) {
+        throw new Error(sdpResult?.error?.message || sdpResult?.message || 'Gemini Live SDP negotiation failed.')
+      }
+      const answerSdp = sdpResult.answer_sdp || sdpResult.answerSdp || sdpResult.sdp
+      if (!answerSdp) throw new Error('Gemini Live did not return an SDP answer.')
+      await peer.setRemoteDescription({ type: 'answer', sdp: answerSdp })
+      console.info('[Kyra Voice] Gemini Live WebRTC negotiation completed')
+    } catch (error) {
+      console.error('[Kyra Voice] Failed to start Gemini Live voice', error)
+      stopVoice(true)
+      setVoiceActive(false)
+      setVoiceStatus('Idle')
+      setVoiceMessage(error?.message || 'Could not start Gemini Live voice.')
+    }
+  }
+
+  const toggleVoiceMute = () => {
+    setVoiceMuted((current) => {
+      const next = !current
+      voiceMutedRef.current = next
+      if (voiceStreamRef.current) {
+        voiceStreamRef.current.getAudioTracks().forEach((track) => {
+          track.enabled = !next
+        })
+      }
+      if (voiceRemoteAudioRef.current) {
+        voiceRemoteAudioRef.current.muted = next
+        if (!next) {
+          voiceRemoteAudioRef.current.play().catch(() => {})
+        }
+      }
+      return next
+    })
   }
 
   useEffect(() => {
@@ -112,7 +385,22 @@ export default function Result() {
       .then((data) => {
         if (active) hydrate(data)
       })
-      .catch((e) => active && setError(e.message))
+      .catch((e) => {
+        if (!active) return
+        setError('')
+        hydrate({
+          id,
+          title: 'Untitled BriefReady Project',
+          domain: 'Web Development',
+          status: 'draft',
+          brief: { markdown_content: '' },
+          analysis: { source_text: '', contradictions: [] },
+          requirements: [],
+          clarification_questions: [],
+          conversations: [],
+        })
+        setNotice(`Project API unavailable: ${e.message}. Voice chat remains available.`)
+      })
 
     return () => {
       active = false
@@ -797,6 +1085,70 @@ export default function Result() {
             )}
           </div>
 
+          {(voiceActive || voiceStatus || voiceMessage || voiceCaptions.length > 0) && (
+            <div className="space-y-2 rounded-xl border border-emerald-primary/20 bg-bg-secondary/35 px-3 py-2.5">
+              {voiceStatus && (
+                <div className="flex items-center justify-between gap-2">
+                  <span className={`inline-flex items-center gap-2 text-[11px] font-bold ${
+                    voiceStatus === 'Speaking'
+                      ? 'text-gold'
+                      : voiceStatus.startsWith('Listening')
+                        ? 'text-emerald-accent'
+                        : voiceStatus === 'Error / Disconnected'
+                          ? 'text-gold'
+                          : 'text-text-supporting'
+                  }`}>
+                    <span className={`h-1.5 w-1.5 rounded-full ${
+                      voiceStatus === 'Speaking'
+                        ? 'animate-pulse bg-gold'
+                        : voiceStatus.startsWith('Listening')
+                          ? 'bg-emerald-accent'
+                          : 'bg-text-muted/60'
+                    }`} />
+                    {voiceStatus}
+                  </span>
+                  {voiceActive && (
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        aria-pressed={voiceMuted}
+                        onClick={toggleVoiceMute}
+                        className="inline-flex items-center gap-1.5 rounded-full border border-emerald-primary/30 px-2.5 py-1 text-[11px] font-bold text-text-main"
+                      >
+                        {voiceMuted ? <VolumeX className="h-3 w-3" /> : <Volume2 className="h-3 w-3" />}
+                        {voiceMuted ? 'Unmute' : 'Mute'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => stopVoice(true)}
+                        className="inline-flex items-center gap-1.5 rounded-full border border-gold/40 bg-gold/10 px-2.5 py-1 text-[11px] font-bold text-gold"
+                      >
+                        <Square className="h-3 w-3 fill-current" />
+                        End Voice
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+              {voiceMessage && (
+                <p className="text-xs text-gold">{voiceMessage}</p>
+              )}
+              {voiceCaptions.length > 0 && (
+                <div aria-label="Live voice captions" className="max-h-20 overflow-y-auto">
+                  {voiceCaptions.map((caption) => (
+                    <p key={caption.key} className="text-xs leading-5 text-text-supporting">
+                      <span className={`mr-2 font-bold ${caption.role === 'assistant' ? 'text-gold' : 'text-emerald-accent'}`}>
+                        {caption.role === 'assistant' ? 'Kyra' : 'You'}
+                      </span>
+                      {caption.text}
+                      {caption.partial && <span className="ml-1 text-text-muted">…</span>}
+                    </p>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
           <form
             onSubmit={async (e) => {
               e.preventDefault()
@@ -831,6 +1183,18 @@ export default function Result() {
               placeholder="Ask Kyra about missing details, scope, or clarification strategy..."
               className="br-input min-w-[240px] flex-1 rounded-full px-4 py-2.5 text-sm"
             />
+            <button
+              type="button"
+              onClick={voiceActive ? () => stopVoice(true) : startVoice}
+              className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2.5 text-xs font-bold ${
+                voiceActive
+                  ? 'border border-gold/40 bg-gold/10 text-gold'
+                  : 'border border-emerald-primary/35 bg-surface-elevated/70 text-text-main'
+              }`}
+            >
+              {voiceActive ? <Square className="h-3.5 w-3.5 fill-current" /> : <Mic className="h-3.5 w-3.5" />}
+              {voiceActive ? 'Stop' : 'Voice'}
+            </button>
             <button
               type="submit"
               disabled={!chatInput.trim() || chatSending}
