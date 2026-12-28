@@ -62,34 +62,35 @@ export default function OpeningCinematic() {
       })
 
       if (introOverlayRef.current && introActive) {
-        // 6-Stage Coordinated Cinematic Intro:
-        // 1. Awakening (forest-green atmosphere, gold light, depth particles, camera move)
-        // 2. Kyra Reveal (original 3D Kyra illuminates & assembles)
-        // 3. Brand Transformation (gold light flows into 3D Instrument Serif "BriefReady")
-        // 4. Message Reveal ("From vague ideas to clear direction." + Manrope subcopy)
-        // 5. Final Settlement (unified identity + CTA)
-        // 6. Homepage Handover (smoothly reveals original existing homepage)
-        tl.fromTo('.intro-awakening-glow', { opacity: 0.1, scale: 0.8 }, { opacity: 0.7, scale: 1.1, duration: 1.4 })
-          .fromTo('.intro-kyra', { opacity: 0, scale: 0.82, y: 20 }, { opacity: 1, scale: 1, y: 0, duration: 1.4 }, 0.45)
-          .fromTo('.intro-light-bridge', { scaleY: 0, opacity: 0 }, { scaleY: 1, opacity: 0.9, duration: 0.9 }, 1.65)
-          .fromTo('.intro-wordmark', { opacity: 0, scale: 0.92, y: 16 }, { opacity: 1, scale: 1, y: 0, duration: 1.2 }, 2.15)
-          .fromTo('.intro-headline', { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.95 }, 3.0)
-          .fromTo('.intro-subcopy', { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.85 }, 3.55)
-          .fromTo('.intro-cta-row', { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.75 }, 4.05)
+        // Deliberate 6-Stage Master Timeline:
+        // 1. Atmosphere (0.0s): forest-green volumetric light & depth
+        // 2. Kyra Emergence (0.5s): original 360° 3D Kyra reveals & settles
+        // 3. Brand Transformation (2.0s): golden light flows into 3D extruded BriefReady
+        // 4. Text Reveal (3.6s -> 4.35s): headline, then supporting description separately
+        // 5. Final Composition (5.05s): CTA reveals last
+        // 6. Exit Handover (6.5s): smooth transition to unchanged homepage
+        tl.fromTo('.intro-awakening-glow', { opacity: 0.15, scale: 0.85 }, { opacity: 0.65, scale: 1.08, duration: 1.6, ease: 'power2.out' }, 0)
+          .fromTo('.intro-volumetric', { opacity: 0, scaleY: 0.8 }, { opacity: 0.45, scaleY: 1, duration: 1.8, ease: 'power2.out' }, 0.1)
+          .fromTo('.intro-kyra', { opacity: 0, scale: 0.88, y: 24 }, { opacity: 1, scale: 1, y: 0, duration: 1.5, ease: 'power3.out' }, 0.5)
+          .fromTo('.intro-light-bridge', { scaleY: 0, opacity: 0 }, { scaleY: 1, opacity: 0.85, duration: 1.0, ease: 'power2.out' }, 1.8)
+          .fromTo('.intro-wordmark', { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 1.4, ease: 'power3.out' }, 2.15)
+          .fromTo('.intro-headline', { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 1.0, ease: 'power2.out' }, 3.6)
+          .fromTo('.intro-subcopy', { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.9, ease: 'power2.out' }, 4.35)
+          .fromTo('.intro-cta-row', { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.85, ease: 'power2.out' }, 5.05)
           .to(
             introOverlayRef.current,
             {
               opacity: 0,
               pointerEvents: 'none',
-              duration: 1.0,
+              duration: 1.1,
               ease: 'power2.inOut',
             },
-            5.45
+            6.5
           )
       }
 
       // Stage 3: Coordinated Hero Reveal (Kyra -> Headline weight/scale -> Subcopy -> CTA)
-      const heroStart = introOverlayRef.current && introActive ? 5.65 : 0.1
+      const heroStart = introOverlayRef.current && introActive ? 6.8 : 0.1
       tl.fromTo(
         portalRef.current,
         { scale: 0.96, opacity: 0.4 },
@@ -244,12 +245,17 @@ export default function OpeningCinematic() {
           >
             <div
               aria-hidden="true"
-              className="intro-awakening-glow pointer-events-none absolute h-[480px] w-[480px] rounded-full opacity-35 blur-3xl"
-              style={{ background: 'radial-gradient(circle, rgba(200,162,74,0.45) 0%, rgba(62,105,91,0.35) 55%, transparent 78%)' }}
+              className="intro-awakening-glow pointer-events-none absolute h-[520px] w-[520px] rounded-full opacity-35 blur-3xl"
+              style={{ background: 'radial-gradient(circle, rgba(200,162,74,0.38) 0%, rgba(62,105,91,0.35) 55%, transparent 78%)' }}
+            />
+            <div
+              aria-hidden="true"
+              className="intro-volumetric pointer-events-none absolute inset-y-0 w-[min(90vw,540px)] origin-top opacity-0"
+              style={{ background: 'linear-gradient(180deg, rgba(200,162,74,0.16) 0%, rgba(62,105,91,0.08) 55%, transparent 90%)' }}
             />
 
             <div className="intro-kyra relative z-10">
-              <Kyra3D size={196} state="happy" assemble trackCursor interactive360 />
+              <Kyra3D size={216} state="happy" assemble trackCursor interactive360 />
             </div>
 
             <div
