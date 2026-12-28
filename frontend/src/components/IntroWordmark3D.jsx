@@ -4,9 +4,9 @@ import * as THREE from 'three'
 const LETTERS = ['B', 'r', 'i', 'e', 'f', 'R', 'e', 'a', 'd', 'y']
 
 /**
- * Genuine 3D per-letter "BriefReady" wordmark in Instrument Serif.
- * Each letter is built as an individual 3D extruded block with metallic bevels,
- * progressive Z-depth formation, and a restrained champagne-gold light sweep.
+ * Oversized, dominant 3D "BriefReady" wordmark in Instrument Serif.
+ * Uses alpha-masked multi-depth 3D letter slabs (no rectangular box edges),
+ * progressive per-letter camera/Z formation, and a champagne-gold light sweep.
  */
 export default function IntroWordmark3D({ className = '' }) {
   const mountRef = useRef(null)
@@ -23,8 +23,8 @@ export default function IntroWordmark3D({ className = '' }) {
       return
     }
 
-    const width = Math.min(720, Math.max(300, window.innerWidth - 36))
-    const height = 148
+    const width = Math.min(960, Math.max(310, window.innerWidth - 24))
+    const height = window.innerWidth < 640 ? 128 : 196
     const dpr = Math.min(window.devicePixelRatio || 1, 2)
     renderer.setPixelRatio(dpr)
     renderer.setSize(width, height)
@@ -32,46 +32,45 @@ export default function IntroWordmark3D({ className = '' }) {
     el.appendChild(renderer.domElement)
 
     const scene = new THREE.Scene()
-    const camera = new THREE.PerspectiveCamera(30, width / height, 0.1, 50)
-    camera.position.set(0, 0.04, 5.8)
+    const camera = new THREE.PerspectiveCamera(28, width / height, 0.1, 60)
+    camera.position.set(0, 0.04, 7.6)
 
-    // Restrained studio lighting for realistic champagne-gold reflections
-    const ambient = new THREE.AmbientLight(0xf4ecdd, 0.75)
+    const ambient = new THREE.AmbientLight(0xf4ecdd, 0.85)
     scene.add(ambient)
-    const keyLight = new THREE.DirectionalLight(0xf4ecdd, 1.4)
-    keyLight.position.set(2.2, 3.5, 4.5)
+    const keyLight = new THREE.DirectionalLight(0xf4ecdd, 1.55)
+    keyLight.position.set(2.4, 3.8, 4.8)
     scene.add(keyLight)
-    const sweepLight = new THREE.PointLight(0xd9b664, 5.5, 14)
-    sweepLight.position.set(-4.2, 0.8, 3.0)
+    const sweepLight = new THREE.PointLight(0xd9b664, 6.2, 16)
+    sweepLight.position.set(-4.6, 0.8, 3.2)
     scene.add(sweepLight)
-    const backRim = new THREE.PointLight(0xc8a24a, 2.4, 12)
-    backRim.position.set(0, -1.2, -2.2)
+    const backRim = new THREE.PointLight(0xc8a24a, 2.6, 12)
+    backRim.position.set(0, -1.0, -2.5)
     scene.add(backRim)
 
     const wordGroup = new THREE.Group()
     scene.add(wordGroup)
 
     const disposables = []
-    const letterMeshes = []
+    const letterGroups = []
 
-    const createLetterMesh = (ch, index) => {
+    const createLetter = (ch, index) => {
       const c = document.createElement('canvas')
-      c.width = 192
-      c.height = 256
+      c.width = 256
+      c.height = 320
       const ctx = c.getContext('2d')
 
       const draw = () => {
         ctx.clearRect(0, 0, c.width, c.height)
-        const grad = ctx.createLinearGradient(24, 24, 168, 232)
+        const grad = ctx.createLinearGradient(28, 24, 228, 296)
         grad.addColorStop(0, '#B08A4F')
-        grad.addColorStop(0.35, '#F4ECDD')
-        grad.addColorStop(0.65, '#D9B664')
+        grad.addColorStop(0.32, '#F4ECDD')
+        grad.addColorStop(0.62, '#D9B664')
         grad.addColorStop(1, '#9E793B')
         ctx.fillStyle = grad
-        ctx.font = '400 168px "Instrument Serif", Georgia, serif'
+        ctx.font = '400 220px "Instrument Serif", Georgia, serif'
         ctx.textAlign = 'center'
         ctx.textBaseline = 'middle'
-        ctx.fillText(ch, c.width / 2, c.height / 2 + 6)
+        ctx.fillText(ch, c.width / 2, c.height / 2 + 8)
       }
       draw()
 
@@ -82,66 +81,57 @@ export default function IntroWordmark3D({ className = '' }) {
         tex.needsUpdate = true
       })
 
-      // Extruded bevel profile per letter for real 3D side edges & depth
-      const shape = new THREE.Shape()
-      const hw = 0.25
-      const hh = 0.36
-      shape.moveTo(-hw, -hh)
-      shape.lineTo(hw, -hh)
-      shape.lineTo(hw, hh)
-      shape.lineTo(-hw, hh)
-      shape.closePath()
-
-      const geo = new THREE.ExtrudeGeometry(shape, {
-        depth: 0.14,
-        bevelEnabled: true,
-        bevelThickness: 0.025,
-        bevelSize: 0.02,
-        bevelSegments: 3,
-      })
-      geo.center()
-
-      const faceMat = new THREE.MeshStandardMaterial({
+      const geo = new THREE.PlaneGeometry(0.64, 0.82)
+      const frontMat = new THREE.MeshStandardMaterial({
         map: tex,
         transparent: true,
-        roughness: 0.2,
-        metalness: 0.86,
+        alphaTest: 0.12,
+        roughness: 0.18,
+        metalness: 0.88,
         emissive: 0xc8a24a,
-        emissiveIntensity: 0.18,
+        emissiveIntensity: 0.22,
       })
-      const sideMat = new THREE.MeshStandardMaterial({
-        color: 0xb08a4f,
+      const bevelMat = new THREE.MeshStandardMaterial({
+        map: tex,
+        color: 0x9e793b,
         transparent: true,
-        opacity: 0.22,
+        alphaTest: 0.15,
         roughness: 0.32,
-        metalness: 0.9,
+        metalness: 0.92,
       })
 
-      const mesh = new THREE.Mesh(geo, [faceMat, sideMat])
-      const spacing = 0.48
-      const startX = -((LETTERS.length - 1) * spacing) / 2
-      mesh.position.set(startX + index * spacing, 0, -0.9)
-      mesh.scale.set(0.75, 0.75, 0.08)
-      mesh.rotation.y = 0.35
+      const lg = new THREE.Group()
+      // 8 extruded glyph depth slices for genuine beveled 3D silhouette
+      for (let s = 0; s < 8; s++) {
+        const m = new THREE.Mesh(geo, s === 7 ? frontMat : bevelMat)
+        m.position.z = (s - 7) * 0.022
+        lg.add(m)
+      }
 
-      disposables.push(geo, tex, faceMat, sideMat)
-      wordGroup.add(mesh)
-      letterMeshes.push({ mesh, targetX: startX + index * spacing, delay: 0.15 + index * 0.085 })
+      const spacing = 0.54
+      const startX = -((LETTERS.length - 1) * spacing) / 2
+      lg.position.set(startX + index * spacing, 0, -1.4)
+      lg.scale.set(0.6, 0.6, 0.1)
+      lg.rotation.y = 0.42
+
+      disposables.push(geo, tex, frontMat, bevelMat)
+      wordGroup.add(lg)
+      letterGroups.push({ group: lg, delay: 3.1 + index * 0.14 })
     }
 
-    LETTERS.forEach(createLetterMesh)
+    LETTERS.forEach(createLetter)
 
-    // Restrained atmospheric depth particles
-    const pCount = 36
+    // Subtle atmospheric depth particles
+    const pCount = 32
     const pPos = new Float32Array(pCount * 3)
     for (let i = 0; i < pCount; i++) {
-      pPos[i * 3] = (Math.random() - 0.5) * 6.2
-      pPos[i * 3 + 1] = (Math.random() - 0.5) * 1.6
-      pPos[i * 3 + 2] = (Math.random() - 0.5) * 1.8
+      pPos[i * 3] = (Math.random() - 0.5) * 7.0
+      pPos[i * 3 + 1] = (Math.random() - 0.5) * 1.8
+      pPos[i * 3 + 2] = (Math.random() - 0.5) * 2.0
     }
     const pGeo = new THREE.BufferGeometry()
     pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3))
-    const pMat = new THREE.PointsMaterial({ color: 0xd9b664, size: 0.04, transparent: true, opacity: 0.6 })
+    const pMat = new THREE.PointsMaterial({ color: 0xd9b664, size: 0.04, transparent: true, opacity: 0.55 })
     const particles = new THREE.Points(pGeo, pMat)
     scene.add(particles)
 
@@ -151,21 +141,22 @@ export default function IntroWordmark3D({ className = '' }) {
       raf = requestAnimationFrame(tick)
       const t = clock.getElapsedTime()
 
-      // Progressive per-letter 3D extrusion formation
-      letterMeshes.forEach(({ mesh, delay }) => {
+      // Smooth Fave-inspired camera dolly-in toward the dominant wordmark
+      camera.position.z += (5.35 - camera.position.z) * 0.025
+
+      letterGroups.forEach(({ group, delay }) => {
         if (t >= delay) {
-          mesh.position.z += (0 - mesh.position.z) * 0.07
-          mesh.scale.x += (1 - mesh.scale.x) * 0.08
-          mesh.scale.y += (1 - mesh.scale.y) * 0.08
-          mesh.scale.z += (1 - mesh.scale.z) * 0.06
-          mesh.rotation.y += (0 - mesh.rotation.y) * 0.07
+          group.position.z += (0 - group.position.z) * 0.065
+          group.scale.x += (1 - group.scale.x) * 0.07
+          group.scale.y += (1 - group.scale.y) * 0.07
+          group.scale.z += (1 - group.scale.z) * 0.055
+          group.rotation.y += (0 - group.rotation.y) * 0.065
         }
       })
 
-      // Restrained champagne-gold light sweep across the dimensional wordmark
-      sweepLight.position.x = -3.8 + ((t * 1.35) % 7.6)
-      wordGroup.rotation.y = Math.sin(t * 0.45) * 0.05
-      particles.rotation.y = t * 0.05
+      sweepLight.position.x = -4.2 + ((t * 1.15) % 8.4)
+      wordGroup.rotation.y = Math.sin(t * 0.4) * 0.045
+      particles.rotation.y = t * 0.04
 
       renderer.render(scene, camera)
     }
