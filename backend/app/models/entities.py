@@ -49,6 +49,15 @@ class Project(Base):
     conversations: Mapped[list["ConversationMessage"]] = relationship(
         back_populates="project", cascade="all, delete-orphan", order_by="ConversationMessage.created_at"
     )
+    review_links: Mapped[list["ReviewLink"]] = relationship(
+        back_populates="project", cascade="all, delete-orphan", order_by="ReviewLink.created_at.desc()"
+    )
+    client_feedbacks: Mapped[list["ClientFeedback"]] = relationship(
+        back_populates="project", cascade="all, delete-orphan", order_by="ClientFeedback.created_at.desc()"
+    )
+    feedback_suggestions: Mapped[list["FeedbackSuggestion"]] = relationship(
+        back_populates="project", cascade="all, delete-orphan", order_by="FeedbackSuggestion.created_at"
+    )
 
 
 class ProjectInput(Base):
@@ -185,3 +194,69 @@ class ConversationMessage(Base):
     created_at: Mapped[str] = mapped_column(String(40), default=_now)
 
     project: Mapped["Project"] = relationship(back_populates="conversations")
+
+
+class ReviewLink(Base):
+    """Cryptographically secure shareable link for external client review."""
+
+    __tablename__ = "review_links"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    project_id: Mapped[str] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"), index=True)
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    expires_at: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    revoked_at: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    last_accessed_at: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    submission_count: Mapped[int] = mapped_column(Integer, default=0)
+    created_at: Mapped[str] = mapped_column(String(40), default=_now)
+
+    project: Mapped["Project"] = relationship(back_populates="review_links")
+
+
+class ClientFeedback(Base):
+    """Client responses submitted through a public review link."""
+
+    __tablename__ = "client_feedback"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    project_id: Mapped[str] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"), index=True)
+    review_link_id: Mapped[str | None] = mapped_column(
+        ForeignKey("review_links.id", ondelete="SET NULL"), nullable=True
+    )
+    client_name: Mapped[str] = mapped_column(String(120), default="")
+    client_email: Mapped[str] = mapped_column(String(200), default="")
+    requirement_responses: Mapped[list] = mapped_column(JSON, default=list)
+    question_answers: Mapped[list] = mapped_column(JSON, default=list)
+    additional_requirements: Mapped[str] = mapped_column(Text, default="")
+    constraints_preferences: Mapped[str] = mapped_column(Text, default="")
+    overall_comment: Mapped[str] = mapped_column(Text, default="")
+    ai_analysis: Mapped[dict] = mapped_column(JSON, default=dict)
+    status: Mapped[str] = mapped_column(String(24), default="submitted")
+    created_at: Mapped[str] = mapped_column(String(40), default=_now)
+
+    project: Mapped["Project"] = relationship(back_populates="client_feedbacks")
+    suggestions: Mapped[list["FeedbackSuggestion"]] = relationship(
+        back_populates="feedback", cascade="all, delete-orphan"
+    )
+
+
+class FeedbackSuggestion(Base):
+    """AI-suggested requirement update derived from client feedback, pending developer approval."""
+
+    __tablename__ = "feedback_suggestions"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    project_id: Mapped[str] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"), index=True)
+    feedback_id: Mapped[str] = mapped_column(ForeignKey("client_feedback.id", ondelete="CASCADE"), index=True)
+    target_requirement_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    action_type: Mapped[str] = mapped_column(String(24), default="update")  # confirm | update | add | flag_conflict
+    proposed_classification: Mapped[str] = mapped_column(String(20), default="Confirmed")
+    original_description: Mapped[str] = mapped_column(Text, default="")
+    proposed_description: Mapped[str] = mapped_column(Text)
+    rationale: Mapped[str] = mapped_column(Text, default="")
+    status: Mapped[str] = mapped_column(String(20), default="pending")  # pending | accepted | rejected
+    reviewed_at: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    created_at: Mapped[str] = mapped_column(String(40), default=_now)
+
+    project: Mapped["Project"] = relationship(back_populates="feedback_suggestions")
+    feedback: Mapped["ClientFeedback"] = relationship(back_populates="suggestions")

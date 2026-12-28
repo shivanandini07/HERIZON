@@ -133,3 +133,55 @@ class BriefUpdateRequest(BaseModel):
 class ConversationMessageCreate(BaseModel):
     message: str = Field(min_length=1, max_length=8000, pattern=r"\S")
     conversation_id: str | None = None
+
+
+# --- Client Collaboration & Feedback Validation Schemas ---
+
+class ReviewLinkCreate(BaseModel):
+    expires_in_days: int | None = Field(default=7, ge=1, le=90)
+
+
+class ClientRequirementResponseItem(BaseModel):
+    requirement_id: str = Field(min_length=1, max_length=64)
+    action: Literal["confirmed", "corrected", "noted"] = "confirmed"
+    correction_text: str = Field(default="", max_length=2000)
+    comment: str = Field(default="", max_length=1000)
+
+
+class ClientQuestionAnswerItem(BaseModel):
+    question_id: str = Field(min_length=1, max_length=64)
+    answer_text: str = Field(default="", max_length=4000)
+
+
+class ClientFeedbackSubmit(BaseModel):
+    client_name: str = Field(default="", max_length=120)
+    client_email: str = Field(default="", max_length=200)
+    requirement_responses: list[ClientRequirementResponseItem] = Field(default_factory=list, max_length=150)
+    question_answers: list[ClientQuestionAnswerItem] = Field(default_factory=list, max_length=100)
+    additional_requirements: str = Field(default="", max_length=10000)
+    constraints_preferences: str = Field(default="", max_length=6000)
+    overall_comment: str = Field(default="", max_length=4000)
+
+
+class AIFeedbackSuggestion(BaseModel):
+    target_req_code: str | None = Field(
+        default=None,
+        description="Existing requirement code (e.g. REQ-001) if updating/confirming an existing requirement; null for new requirements.",
+    )
+    action_type: Literal["confirm", "update", "add", "flag_conflict"] = "update"
+    proposed_classification: Literal["Confirmed", "Unclear", "Missing"] = "Confirmed"
+    proposed_description: str = Field(description="Clear, concise updated or newly added requirement statement.")
+    rationale: str = Field(description="Why this change is suggested based on the client's feedback.")
+
+
+class AIFeedbackAnalysisOutput(BaseModel):
+    summary: str = Field(description="Concise summary of what the client confirmed, corrected, or added.")
+    newly_confirmed: list[str] = Field(default_factory=list)
+    corrected_requirements: list[str] = Field(default_factory=list)
+    remaining_ambiguities: list[str] = Field(default_factory=list)
+    contradictions: list[str] = Field(default_factory=list)
+    suggestions: list[AIFeedbackSuggestion] = Field(default_factory=list)
+
+
+class SuggestionDecisionRequest(BaseModel):
+    decision: Literal["accepted", "rejected"]
