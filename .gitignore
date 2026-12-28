@@ -1,18 +1,12 @@
-<<<<<<< HEAD
-.env
-.venv/
-node_modules/
-dist/
-*.db
-__pycache__/
-dataset/*.json
-=======
 node_modules/
 .venv/
 venv/
 __pycache__/
 .pytest_cache/
 .env
+.env*
+env
+env.*
 .env.*
 !.env.example
 dist/
@@ -21,4 +15,3 @@ build/
 *.db
 *.sqlite3
 briefready/
->>>>>>> 5cd4c4c (Initial commit - BriefReady AI platform)

@@ -126,7 +126,7 @@ export default function KyraCompanion() {
         className="glass-panel flex items-center gap-2 rounded-full px-2.5 py-1 shadow-lg transition-transform hover:scale-105"
       >
         <Kyra3D size={46} state={activeState} trackCursor />
-        <span className="hidden pr-1.5 font-display text-xs font-bold text-text-main sm:inline">Kyra 3D</span>
+        <span className="hidden pr-1.5 font-display text-xs font-bold text-text-main sm:inline">Kyra</span>
       </button>
     </div>
   )
