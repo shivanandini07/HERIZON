@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
@@ -21,7 +21,6 @@ const KYRA_STATES = [
 
 export default function OpeningCinematic() {
   const sectionRef = useRef(null)
-  const introOverlayRef = useRef(null)
   const introVideoRef = useRef(null)
   const introDismissTimerRef = useRef(null)
   const introDismissStartedRef = useRef(false)
@@ -43,25 +42,16 @@ export default function OpeningCinematic() {
     }
   })
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!introActive) return undefined
 
     const header = document.querySelector('header')
-    const overlay = introOverlayRef.current
-    if (!header || !overlay) return undefined
-
-    const updateIntroOffset = () => {
-      overlay.style.top = `${header.getBoundingClientRect().bottom}px`
-    }
-
-    updateIntroOffset()
-    const resizeObserver = new ResizeObserver(updateIntroOffset)
-    resizeObserver.observe(header)
-    window.addEventListener('resize', updateIntroOffset)
+    if (!header) return undefined
+    const previousVisibility = header.style.visibility
+    header.style.visibility = 'hidden'
 
     return () => {
-      resizeObserver.disconnect()
-      window.removeEventListener('resize', updateIntroOffset)
+      header.style.visibility = previousVisibility
     }
   }, [introActive])
 
@@ -250,9 +240,7 @@ export default function OpeningCinematic() {
       <AnimatePresence>
         {introActive && (
           <div
-            ref={introOverlayRef}
-            style={{ top: '65px' }}
-            className={`fixed inset-x-0 bottom-0 z-30 overflow-hidden bg-[#102F27] text-center transition-opacity duration-600 ${
+            className={`fixed inset-0 z-30 overflow-hidden bg-[#102F27] text-center transition-opacity duration-600 ${
               introDismissing ? 'pointer-events-none opacity-0' : 'opacity-100'
             }`}
           >
@@ -273,7 +261,7 @@ export default function OpeningCinematic() {
             <button
               type="button"
               onClick={dismissIntro}
-              className="absolute bottom-[max(1.25rem,env(safe-area-inset-bottom))] left-1/2 z-10 inline-flex -translate-x-1/2 items-center justify-center rounded-full border border-[#C8A24A]/70 bg-[#102F27]/70 px-5 py-2 text-xs font-semibold tracking-[0.08em] text-[#F2EBDD] transition duration-300 hover:-translate-y-0.5 hover:border-[#D9B664] hover:bg-[#185844]/80 hover:text-[#D9B664] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D9B664]"
+              className="absolute right-4 top-[max(1.25rem,env(safe-area-inset-top))] z-10 inline-flex items-center justify-center rounded-full border border-[#C8A24A]/70 bg-[#102F27]/70 px-5 py-2 text-xs font-semibold tracking-[0.08em] text-[#F2EBDD] transition duration-300 hover:-translate-y-0.5 hover:border-[#D9B664] hover:bg-[#185844]/80 hover:text-[#D9B664] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D9B664]"
             >
               Skip Intro →
             </button>
