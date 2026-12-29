@@ -252,7 +252,7 @@ export default function OpeningCinematic() {
           <div
             ref={introOverlayRef}
             style={{ top: '65px' }}
-            className={`fixed inset-x-0 bottom-0 z-50 overflow-hidden bg-[#102F27] text-center transition-opacity duration-600 ${
+            className={`fixed inset-x-0 bottom-0 z-30 overflow-hidden bg-[#102F27] text-center transition-opacity duration-600 ${
               introDismissing ? 'pointer-events-none opacity-0' : 'opacity-100'
             }`}
           >
@@ -265,7 +265,7 @@ export default function OpeningCinematic() {
               controls={false}
               preload="auto"
               aria-label="BriefReady introduction"
-              className="absolute inset-0 h-full w-full object-contain"
+              className="absolute inset-0 h-full w-full object-cover"
               onCanPlay={handleIntroCanPlay}
               onEnded={dismissIntro}
               onError={dismissIntro}
