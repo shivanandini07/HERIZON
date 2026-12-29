@@ -265,7 +265,7 @@ export default function OpeningCinematic() {
               controls={false}
               preload="auto"
               aria-label="BriefReady introduction"
-              className="absolute inset-0 h-full w-full object-cover"
+              className="absolute inset-0 h-full w-full object-contain"
               onCanPlay={handleIntroCanPlay}
               onEnded={dismissIntro}
               onError={dismissIntro}
