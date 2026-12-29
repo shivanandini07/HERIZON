@@ -250,6 +250,9 @@ export default function OpeningCinematic() {
               autoPlay
               muted
               playsInline
+              disablePictureInPicture
+              disableRemotePlayback
+              controlsList="nodownload noplaybackrate"
               controls={false}
               preload="auto"
               aria-label="BriefReady introduction"
